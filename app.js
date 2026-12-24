@@ -10,7 +10,7 @@ const ICONES = {
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
-const etat = Object.assign({ faits: {}, rates: {}, micro: true }, lireEtat());
+const etat = Object.assign({ faits: {}, rates: {}, micro: true, reconnaissance: false }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
 function garder() { try { localStorage.setItem('chateau', JSON.stringify(etat)); } catch { /* stockage indisponible */ } }
 function rate(quoi) { etat.rates[quoi] = (etat.rates[quoi] || 0) + 1; garder(); }
@@ -66,7 +66,7 @@ function synthese(texte, vitesse) {
 // texte : ce qui est dit ; un enregistrement du parent portant ce nom est prioritaire
 // sinon la voix livrée avec le jeu (sons.js), et en dernier recours la synthèse de l'appareil.
 async function dire(texte, vitesse = 0.8) {
-  taire();
+  taire(); if (ctx) reveillerSon();
   const tour = taire.tour = (taire.tour || 0) + 1;
   micro.sourd = true;
   try {
@@ -126,6 +126,57 @@ function attendreVoix(surNiveau) {
   return { promesse, stop: () => clearInterval(minuterie) };
 }
 
+/* ---------- Reconnaissance vocale de l'appareil (activée par le parent) ---------- */
+const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Rapproche les homophones : « bijoux » = « bijou », « mot tôt » = « moto », « carie boue » = « caribou ».
+const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g, 'i').replace(/(.)\1/g, '$1')
+  .replace(/(.)[stxpdz]+$/, '$1').replace(/([aiou])e$/, '$1');
+function memeMot(entendu, mot) {
+  const e = entendu.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter(Boolean).map(sonner);
+  const syl = MOTS[mot].syl.map(s => s.join(''));
+  const coupures = new Set([0]); syl.reduce((n, s) => (coupures.add(n + s.length), n + s.length), 0);
+  return e.some((_, i) => {
+    let suite = '';
+    for (let k = i; k < e.length; k++) {
+      if (!coupures.has(suite.length)) return false; // « bi jo u » : le son « ou » a été séparé
+      suite += e[k];
+      if (suite === mot) return true;
+      if (!mot.startsWith(suite)) return false;
+    }
+    return false;
+  });
+}
+// Renvoie 'bon', 'autre' (autre chose entendu), 'rien' ou 'panne'. À lancer juste après un toucher.
+function reconnaitre(mot, surTexte = () => {}) {
+  return new Promise(res => {
+    let r, entendu = [], erreur = '', fini = false;
+    const finir = () => {
+      if (fini) return;
+      fini = true; clearTimeout(limite); clearTimeout(filet); reconnaitre.arret = null;
+      try { r.abort(); } catch { /* déjà arrêtée */ }
+      surTexte(entendu[0] || '', erreur);
+      if (entendu.some(t => memeMot(t, mot))) res('bon');
+      else if (entendu.length) res('autre');
+      else res(['', 'no-speech', 'aborted'].includes(erreur) ? 'rien' : 'panne');
+    };
+    const limite = setTimeout(() => { try { r.stop(); } catch { finir(); } }, 7000);
+    const filet = setTimeout(finir, 9000); // iOS oublie parfois « end »
+    try {
+      r = new Reco();
+      r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 5;
+      r.onresult = e => {
+        const d = e.results[e.results.length - 1];
+        entendu = Array.from(d, a => a.transcript.trim()).filter(Boolean);
+        if (d.isFinal) finir();
+      };
+      r.onerror = e => { erreur = e.error; };
+      r.onend = finir;
+      reconnaitre.arret = finir;
+      r.start();
+    } catch { erreur = 'demarrage'; finir(); }
+  });
+}
+
 /* ---------- Écrans ---------- */
 let partie = 0; // change dès qu'on quitte un jeu : l'ancien s'arrête tout seul
 class Quitte extends Error {}
@@ -148,7 +199,7 @@ function chateau() {
 }
 
 function accueil() {
-  partie++; taire(); fermerMicro();
+  partie++; taire(); fermerMicro(); reconnaitre.arret?.();
   const suivante = ETAPES.find(e => !etat.faits[e.id]);
   app.innerHTML = `<div class="accueil">
     <div class="haut"><h1>Le château des sons</h1><button class="discret" id="parents">Parents</button></div>
@@ -187,18 +238,19 @@ async function jouer(etape) {
     vivant,
   };
   try {
-    await JEUX[etape.jeu](j, etape);
+    const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
     etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1; garder();
-    recompense();
+    recompense(verifie !== false);
   } catch (e) { if (!(e instanceof Quitte)) { console.error(e); accueil(); } }
 }
 
-function recompense() {
+// verifie : faux si le jeu n'a pas pu contrôler les réponses, il ne félicite alors pas la lecture
+function recompense(verifie) {
   partie++; fermerMicro(); carillon([523, 659, 784, 1047]);
-  app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240"><use href="#princesse"/></svg><h2>Bravo !</h2><button class="gros">Voir le château</button></div>`;
+  app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240"><use href="#princesse"/></svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2><button class="gros">Voir le château</button></div>`;
   app.querySelector('button').onclick = accueil;
-  dire(PHRASES.fini, .95);
+  dire(verifie ? PHRASES.fini : PHRASES.termine, .95);
 }
 
 /* ---------- Les jeux ---------- */
@@ -217,7 +269,8 @@ const clic = b => new Promise(r => { b.onclick = r; });
 const JEUX = {
   async karaoke(j, { mots }) {
     j.points(0, mots.length);
-    const aMicro = await j.attendre(ouvrirMicro());
+    let reconnait = etat.reconnaissance && !!Reco;
+    let aMicro = !reconnait && await j.attendre(ouvrirMicro());
     const lu = bouton(j.actions, "J'ai lu", 'gros');
     lu.style.visibility = 'hidden';
     j.plateau.innerHTML = `<p class="image"></p><div class="zone"></div><div class="ecoute">${ICONES.micro}</div>`;
@@ -237,11 +290,59 @@ const JEUX = {
       v?.stop(); oreille.classList.remove('la'); lu.style.visibility = 'hidden'; j.vivant();
     };
 
-    for (const [n, [mot, aide]] of mots.entries()) {
+    const montrer = (mot, aide) => {
       image.textContent = ''; image.classList.remove('la');
       j.plateau.querySelector('.zone').innerHTML = dessinerMot(mot, aide);
-      const syl = [...j.plateau.querySelectorAll('.syl')];
-      if (n === 0) { syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
+      return [...j.plateau.querySelectorAll('.syl')];
+    };
+    const montrerImage = mot => { if (MOTS[mot].img) { image.textContent = MOTS[mot].img; image.classList.add('la'); } };
+
+    // Avec reconnaissance : l'enfant touche le micro et lit le mot entier, le jeu vérifie.
+    const verifier = async mot => {
+      const b = bouton(j.actions, ICONES.micro, 'gros rond', 'Parler');
+      await j.attendre(clic(b));
+      taire(); b.classList.add('ecoute-active');
+      const r = await j.attendre(reconnaitre(mot));
+      b.remove(); reveillerSon();
+      return r;
+    };
+
+    const file = mots.map(([mot, aide]) => ({ mot, aide, repris: false }));
+    let fait = 0, premier = true, tour = 0, reconnus = 0;
+    while (file.length) {
+      const q = file.shift(), { mot, aide } = q;
+      let syl = montrer(mot, aide);
+
+      if (reconnait) {
+        if (premier) { premier = false; await j.consigne('lireMot'); }
+        let r = await verifier(mot);
+        if (r === 'autre' || r === 'rien') {
+          await j.consigne('ensemble');
+          syl = montrer(mot, 'bloc');
+          for (const [i, s] of syl.entries()) {
+            syl.forEach((x, k) => x.classList.toggle('active', k === i));
+            await j.dire(MOTS[mot].syl[i].join(''), .7);
+          }
+          syl.forEach(x => x.classList.remove('active'));
+          await j.consigne('relis');
+          r = await verifier(mot);
+        }
+        if (r !== 'panne') {
+          const bon = r === 'bon';
+          if (bon) { reconnus++; carillon(); montrerImage(mot); await j.consigne('bienLu'); }
+          else { rate(mot); await j.consigne('compare'); await j.dire(mot, .75); montrerImage(mot); }
+          if (!bon && !q.repris) file.push({ mot, aide: 'bloc', repris: true }); else fait++;
+          j.points(fait, fait + file.length);
+          await j.pause(900);
+          continue;
+        }
+        // Reconnaissance indisponible (refus, hors ligne…) : on continue sans juger.
+        reconnait = false; premier = true;
+        aMicro = await j.attendre(ouvrirMicro());
+        syl = montrer(mot, aide);
+      }
+
+      if (premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
       if (syl.length > 1) for (const [i, s] of syl.entries()) {
         syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
         await aToi();
@@ -249,12 +350,14 @@ const JEUX = {
       }
       syl.forEach(x => { x.classList.remove('attente'); x.classList.add('active'); });
       await aToi();
+      // Rien n'a été vérifié : on donne le modèle, sans féliciter.
+      if (tour++ % 2 === 0) await j.consigne('compare');
       await j.dire(mot, .75);
-      if (MOTS[mot].img) { image.textContent = MOTS[mot].img; image.classList.add('la'); }
-      carillon(); j.points(n + 1, mots.length);
-      await j.pause(700);
-      if (n % 2) await j.consigne('continue'); else await j.pause(500);
+      montrerImage(mot);
+      j.points(++fait, fait + file.length);
+      await j.pause(1100);
     }
+    return reconnait && reconnus === mots.length; // « Bravo » final seulement si tout a été reconnu
   },
 
   async fusion(j, { paires }) {
@@ -419,12 +522,25 @@ async function parents() {
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
-      <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste : écoute-la et compare avec le modèle. Sa voix n'est ni enregistrée ni envoyée.</p></section>
+      <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
+    <section><h2>Vérifier les mots lus</h2>${Reco ? `<label><input type="checkbox" id="reco" ${etat.reconnaissance ? 'checked' : ''}> Utiliser la reconnaissance vocale de l'appareil</label>
+      <p>Le jeu écoute le mot entier et ne félicite que s'il le reconnaît. Attention : l'appareil peut envoyer sa voix à Apple ou à Google pour la reconnaître, et il corrige parfois tout seul un mot mal lu. Reste ton propre juge.</p>
+      <p><button class="petit" id="essai">Essayer : dis « bijou »</button> <span id="resultat" aria-live="polite"></span></p>` : '<p>Cet appareil ou ce navigateur ne propose pas de reconnaissance vocale.</p>'}</section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour m, l et j, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>
       ${aEnregistrer().map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</section></div>`;
   const $ = s => app.querySelector(s);
-  $('#retour').onclick = () => { enregistreur?.stop(); accueil(); };
+  $('#retour').onclick = () => { enregistreur?.stop(); reconnaitre.arret?.(); accueil(); };
   $('#micro').onchange = e => { etat.micro = e.target.checked; garder(); };
+  if (Reco) {
+    $('#reco').onchange = e => { etat.reconnaissance = e.target.checked; garder(); };
+    $('#essai').onclick = async () => {
+      const z = $('#resultat'); z.textContent = 'J’écoute…';
+      let texte = '', err = '';
+      const r = await reconnaitre('bijou', (t, e) => { texte = t; err = e; });
+      z.textContent = { bon: `Reconnu : « ${texte} ».`, autre: `Entendu : « ${texte} ». Ce n'est pas « bijou ».`, rien: "Je n'ai rien entendu.",
+        panne: `Indisponible ici (${err}). Vérifie que Siri ou la dictée est activé et que tu as Internet.` }[r];
+    };
+  }
   $('#effacer').onclick = e => {
     if (e.target.dataset.sur) { etat.faits = {}; etat.rates = {}; garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
@@ -459,6 +575,10 @@ async function enregistrer(cle, b, oter) {
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault()); // pas de zoom à deux doigts sur iOS
 document.addEventListener('visibilitychange', () => { if (document.hidden) { taire(); if (micro.flux) accueil(); } });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Nouvelle version installée : on recharge, mais jamais au milieu d'une partie.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (app.querySelector('.accueil')) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 navigator.storage?.persist?.();
 accueil();

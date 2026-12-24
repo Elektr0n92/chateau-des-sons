@@ -42,6 +42,11 @@ const PHRASES = {
   images: "Lis le mot, puis touche la bonne image.",
   aide: "Lis doucement, syllabe par syllabe.",
   encore: "Presque ! Écoute encore.",
-  continue: "Continue comme ça !",
+  lireMot: "Lis le mot à voix haute.",
+  bienLu: "Bravo, tu as bien lu !",
+  ensemble: "Je n'ai pas bien entendu. Lisons-le ensemble.",
+  relis: "À toi, relis le mot.",
+  compare: "Écoute, et compare.",
+  termine: "C'est terminé ! Une fenêtre du château s'allume.",
   fini: "Bravo ! Une fenêtre du château s'allume.",
 };

@@ -44,6 +44,11 @@ const SONS = {
   "Lis le mot, puis touche la bonne image.": "p-images.mp3",
   "Lis doucement, syllabe par syllabe.": "p-aide.mp3",
   "Presque ! Écoute encore.": "p-encore.mp3",
-  "Continue comme ça !": "p-continue.mp3",
-  "Bravo ! Une fenêtre du château s'allume.": "p-fini.mp3"
+  "Bravo ! Une fenêtre du château s'allume.": "p-fini.mp3",
+  "Lis le mot à voix haute.": "p-lireMot.mp3",
+  "Bravo, tu as bien lu !": "p-bienLu.mp3",
+  "Je n'ai pas bien entendu. Lisons-le ensemble.": "p-ensemble.mp3",
+  "À toi, relis le mot.": "p-relis.mp3",
+  "Écoute, et compare.": "p-compare.mp3",
+  "C'est terminé ! Une fenêtre du château s'allume.": "p-termine.mp3"
 };
