@@ -270,7 +270,7 @@ const JEUX = {
   async karaoke(j, { mots }) {
     j.points(0, mots.length);
     let reconnait = etat.reconnaissance && !!Reco;
-    let aMicro = !reconnait && await j.attendre(ouvrirMicro());
+    let aMicro = await j.attendre(ouvrirMicro());
     const lu = bouton(j.actions, "J'ai lu", 'gros');
     lu.style.visibility = 'hidden';
     j.plateau.innerHTML = `<p class="image"></p><div class="zone"></div><div class="ecoute">${ICONES.micro}</div>`;
@@ -301,7 +301,8 @@ const JEUX = {
     const verifier = async mot => {
       const b = bouton(j.actions, ICONES.micro, 'gros rond', 'Parler');
       await j.attendre(clic(b));
-      taire(); b.classList.add('ecoute-active');
+      taire(); fermerMicro(); // iOS n'accepte qu'une écoute à la fois
+      b.classList.add('ecoute-active');
       const r = await j.attendre(reconnaitre(mot));
       b.remove(); reveillerSon();
       return r;
@@ -313,8 +314,19 @@ const JEUX = {
       const q = file.shift(), { mot, aide } = q;
       let syl = montrer(mot, aide);
 
+      // 1. Syllabe par syllabe, dans tous les modes.
+      aMicro = await j.attendre(ouvrirMicro());
+      if (premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
+      if (syl.length > 1) for (const [i, s] of syl.entries()) {
+        syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
+        await aToi();
+        await j.dire(MOTS[mot].syl[i].join(''), .7); // le modèle, pour se comparer
+      }
+
+      // 2. Le mot entier, vérifié si la reconnaissance est activée.
       if (reconnait) {
-        if (premier) { premier = false; await j.consigne('lireMot'); }
+        syl.forEach(x => x.classList.remove('attente', 'active'));
+        if (tour++ === 0) await j.consigne('lireMot');
         let r = await verifier(mot);
         if (r === 'autre' || r === 'rien') {
           await j.consigne('ensemble');
@@ -337,17 +349,11 @@ const JEUX = {
           continue;
         }
         // Reconnaissance indisponible (refus, hors ligne…) : on continue sans juger.
-        reconnait = false; premier = true;
+        reconnait = false;
         aMicro = await j.attendre(ouvrirMicro());
         syl = montrer(mot, aide);
       }
 
-      if (premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
-      if (syl.length > 1) for (const [i, s] of syl.entries()) {
-        syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
-        await aToi();
-        await j.dire(MOTS[mot].syl[i].join(''), .7); // le modèle, pour se comparer
-      }
       syl.forEach(x => { x.classList.remove('attente'); x.classList.add('active'); });
       await aToi();
       // Rien n'a été vérifié : on donne le modèle, sans féliciter.
