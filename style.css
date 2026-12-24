@@ -211,15 +211,105 @@ h1, h2, p { margin: 0; }
 .astres i:nth-child(10) { left: 74%; top: 20%; }
 .astres i:nth-child(11) { left: 6%; top: 37%; }
 .astres i:nth-child(12) { left: 35%; top: 8%; }
-.perso { position: absolute; transform: translateX(-50%); background: none; padding: 0; line-height: 1; font-size: calc(min(21cqh, 17cqw) * var(--t)); }
+.perso { position: absolute; transform: translateX(-50%); background: none; padding: 0; width: 1em; height: 1em; line-height: 1; font-size: calc(min(28cqh, 19cqw) * var(--t)); touch-action: none; transition: left .9s ease-in-out, bottom .9s ease-in-out; }
+.perso .perso { font-size: calc(min(28cqh, 19cqw) * var(--t)); }
 .perso:disabled { color: inherit; }
-.perso span { display: block; transform-origin: 50% 100%; animation: apparait .9s cubic-bezier(.3, 1.500, .5, 1) both, respire 3.500s ease-in-out 1s infinite; }
-.perso::before { content: ''; position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(#fff, #ffd35c99 45%, #0000 70%); animation: halo 1.200s ease-out both; pointer-events: none; }
+.perso > span { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: descend .9s cubic-bezier(.3, 1.500, .5, 1) both; }
+.perso.marche > span { animation: arrive 1.800s ease-out both; }
+.perso.roule > span { animation: arrive 1.300s cubic-bezier(.2, .8, .3, 1) both; }
+.perso.vole > span { animation: arrive 1.800s ease-in-out both; }
+.perso.pousse > span { animation: pousse 1s cubic-bezier(.3, 1.500, .5, 1) both; }
+.perso.brille > span { animation: brille .9s cubic-bezier(.3, 1.500, .5, 1) both; }
+.perso .perso > span { animation: none; }
+.perso svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.perso g, .perso .fanion, .perso .lueur, .perso .vague { transform-box: fill-box; transform-origin: 50% 50%; }
+.perso::before { content: ''; position: absolute; inset: -25%; border-radius: 50%; background: radial-gradient(#fff, #ffd35c99 45%, #0000 70%); animation: halo 1.200s ease-out both; pointer-events: none; }
+.perso .perso::before { display: none; }
+.perso.aide::before { animation: appelle 1.100s ease-in-out infinite alternate; }
+.perso.prenable { cursor: grab; }
+.perso.tenu { transition: none; z-index: 4; cursor: grabbing; }
+.perso.tenu > span { animation: none; transform: scale(1.120); filter: drop-shadow(0 .06em .04em #2b215055); }
 .perso.saute { animation: saute .6s; }
-@keyframes apparait { from { transform: scale(0) rotate(-25deg); } }
+.perso.tour { animation: tour 2.600s ease-in-out; }
+.perso > span, .perso::before { animation-delay: var(--retard, 0s) !important; }
+@container (max-aspect-ratio: 1/1) { .perso, .perso .perso { font-size: calc(25cqw * var(--t)); } }
+/* la vie des dessins */
+.perso .tete { transform-origin: 50% 90%; animation: hoche 3.600s ease-in-out infinite; }
+.perso .oeil { animation: cligne 4.200s infinite; }
+.perso .queue { transform-origin: 100% 60%; animation: remue 1.400s ease-in-out infinite; }
+.perso[data-mot="cheval"] .queue, .perso[data-mot="vache"] .queue { transform-origin: 90% 0; }
+.perso .patte { transform-origin: 50% 8%; }
+.marche:not(.joue) .p1 { animation: pas .36s ease-in-out 5 alternate; }
+.marche:not(.joue) .p2 { animation: pas .36s ease-in-out 5 alternate-reverse; }
+.joue .p1, .tour .p1 { animation: pas .2s ease-in-out infinite alternate; }
+.joue .p2, .tour .p2 { animation: pas .2s ease-in-out infinite alternate-reverse; }
+.perso .bras { transform-origin: 0 100%; animation: salue 1.600s ease-in-out infinite; }
+.perso .bras.gauche { transform-origin: 100% 0; animation-direction: reverse; }
+.perso .roue { animation: tourne 1.300s cubic-bezier(.2, .8, .3, 1) 1; }
+.joue .roue, .tour .roue { animation: tourne .5s linear infinite; }
+.perso .caisse { transform-origin: 50% 100%; animation: tremble 1.800s ease-in-out infinite; }
+.joue .caisse, .tour .caisse { animation: tremble .18s linear infinite; }
+.perso .fumee { animation: fume 1.500s ease-out infinite; }
+.perso .aile { transform-origin: 80% 100%; animation: bat .09s linear infinite alternate; }
+.perso .a2 { transform-origin: 30% 100%; }
+.vole > span > svg { animation: volette 1.900s ease-in-out infinite; }
+.perso .feuille { transform-origin: 0 100%; animation: salue 3s ease-in-out infinite; }
+.perso .feuille.gauche { transform-origin: 100% 100%; animation-direction: reverse; }
+.perso .coeurs { opacity: 0; }
+.joue .coeurs { animation: coeur 1.500s ease-out; }
+.joue .couronne { animation: saute-couronne .7s ease-out 2; }
+.perso .toile { transform-origin: 0 50%; animation: gonfle 2.600s ease-in-out infinite; }
+.perso .fanion { transform-origin: 100% 50%; animation: remue .8s ease-in-out infinite; }
+.perso .vague { animation: vague 2s linear infinite; }
+.perso[data-mot="voile"] > span > svg { animation: tangue 3.400s ease-in-out infinite; }
+.perso .eclats path { transform-box: fill-box; transform-origin: 50% 50%; animation: scintille 1.600s ease-in-out infinite; }
+.perso .eclats path:nth-child(2) { animation-delay: .5s; }
+.perso .eclats path:nth-child(3) { animation-delay: 1s; }
+.perso .lueur { animation: scintille 2.400s ease-in-out infinite; }
+.perso[data-mot="étoile"]:not(.allume) .tete { filter: saturate(.35) brightness(.86); }
+.finale .perso[data-mot="étoile"] .tete, .perso.allume .tete { filter: none; }
+.allume .lueur { opacity: .75; }
+.joue .tete { animation: hoche .45s ease-in-out infinite; }
+@keyframes arrive { from { transform: translateX(-110cqw); } }
+@keyframes descend { from { transform: translateY(-90cqh); } 70% { transform: scale(1.080, .9); } }
+@keyframes pousse { from { transform: scale(.3, 0); } }
+@keyframes brille { from { transform: scale(0) rotate(-90deg); } }
 @keyframes halo { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.500); opacity: 0; } }
-@keyframes saute { 40% { transform: translate(-50%, -22%) rotate(6deg); } }
+@keyframes appelle { from { transform: scale(.8); opacity: .25; } to { transform: scale(1.150); opacity: .95; } }
+@keyframes saute { 40% { transform: translate(-50%, -22%); } }
+@keyframes tour { 45% { transform: translateX(110cqw); } 45.1% { transform: translateX(-120cqw); } }
+@keyframes hoche { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(1.5px); } }
+@keyframes cligne { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+@keyframes remue { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+@keyframes pas { from { transform: rotate(20deg); } to { transform: rotate(-20deg); } }
+@keyframes salue { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+@keyframes tourne { to { transform: rotate(360deg); } }
+@keyframes tremble { 50% { transform: translateY(-2px); } }
+@keyframes fume { from { transform: translateX(8px) scale(.5); opacity: .8; } to { transform: translate(-16px, -10px) scale(1.500); opacity: 0; } }
+@keyframes bat { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+@keyframes volette { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(8%, -14%); } 65% { transform: translate(-9%, -5%); } }
+@keyframes coeur { 20% { opacity: 1; } to { transform: translateY(-40px) scale(1.700); opacity: 0; } }
+@keyframes saute-couronne { 40% { transform: translateY(-24px) rotate(8deg); } }
+@keyframes gonfle { 50% { transform: scaleX(1.070); } }
+@keyframes vague { from { transform: translateX(-28px); } to { transform: translateX(0); } }
+@keyframes tangue { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(3%); } }
+@keyframes scintille { 50% { transform: scale(.72); opacity: .35; } }
 .conte .lecture { flex-direction: row; justify-content: center; gap: 18px; min-height: 112px; padding: 6px 24px; border-radius: 24px; background: var(--neige); transition: opacity .3s; }
+.mot .art { margin-right: .3em; font-weight: 400; }
+.offre { max-width: 620px; margin: auto; padding: 0 16px; }
+.offre progress { width: 100%; height: 18px; accent-color: var(--action); }
+.offre .gros:disabled { opacity: .5; }
+.offre [hidden] { display: none; }
+.guide-installer { height: 100%; overflow-y: auto; gap: 14px; justify-content: safe center; padding: 12px 16px; }
+.guide-installer img { border-radius: 20px; }
+.guide-installer h1, .guide-installer h2, .guide-installer p { margin: 0; }
+.guide-installer h2 { font-size: 1.2rem; }
+.guide-installer ol { list-style: none; counter-reset: pas; margin: 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+.guide-installer li { counter-increment: pas; display: flex; align-items: center; gap: 14px; background: var(--neige); border-radius: 18px; padding: 12px 16px; }
+.guide-installer li::before { content: counter(pas); flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--action); color: #fff; font-weight: 700; display: grid; place-items: center; }
+@media (max-height: 460px) { .guide-installer { max-width: none; gap: 6px; } .guide-installer img, .guide-installer p { display: none; } .guide-installer h1 { font-size: 1.3rem; } .guide-installer ol { gap: 6px; } .guide-installer li { padding: 5px 14px; } .guide-installer .gros { min-height: 48px; } }
+@media (max-width: 500px) { .guide-installer { gap: 8px; } .guide-installer img { width: 60px; height: 60px; } .guide-installer h1 { font-size: 1.5rem; } .guide-installer ol { gap: 6px; } .guide-installer li { padding: 8px 12px; } }
+.guide-installer .signe { width: 1.4em; height: 1.4em; vertical-align: -.3em; }
 .conte .lecture.cachee { opacity: 0; }
 .plateau.finale .lecture { display: none; }
 .plaine.nuit .sol { filter: brightness(.66) sepia(1) hue-rotate(195deg) saturate(1.5); }

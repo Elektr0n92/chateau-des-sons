@@ -293,8 +293,10 @@ function dessinerSyllabes(mot, aide) {
     return `<span class="son ${c} ${aide}">${lisible(g)}</span>`;
   }).join('')}</span>`).join('');
 }
-function dessinerMot(mot, aide) {
-  return `<div class="mot aide-${aide}" style="--n:${Math.max(4, mot.length)}" aria-label="${mot}">${dessinerSyllabes(mot, aide)}</div>`;
+// art : petit mot devant ; pluriel : lettre muette ajoutée à la fin
+function dessinerMot(mot, aide, { art = '', pluriel = '' } = {}) {
+  const tout = (art && art + ' ') + mot + pluriel;
+  return `<div class="mot aide-${aide}" style="--n:${Math.max(4, tout.length)}" data-mot="${mot}" aria-label="${tout}">${art && `<span class="art">${art}</span>`}${dessinerSyllabes(mot, aide)}${pluriel && `<span class="son muet ${aide}">${pluriel}</span>`}</div>`;
 }
 function bouton(parent, html, classe, nom) {
   const b = document.createElement('button'); b.innerHTML = html; b.className = classe;
@@ -311,8 +313,9 @@ function creerLecteur(j, zone, montrer) {
   const oreille = zone.querySelector('.ecoute');
   const lu = bouton(j.actions, "J'ai lu", 'gros');
   lu.style.visibility = 'hidden';
+  let groupe = {}; // dans l'histoire : { art, pluriel, suite }
   const dessiner = (mot, aide) => {
-    zone.querySelector('.zone').innerHTML = dessinerMot(mot, aide);
+    zone.querySelector('.zone').innerHTML = dessinerMot(mot, aide, groupe);
     return [...zone.querySelectorAll('.syl')];
   };
 
@@ -338,7 +341,7 @@ function creerLecteur(j, zone, montrer) {
       if (!await j.attendre(ouvrirMicro())) return 'panne';
       reveillerSon(); j.montrer(PHRASES.aToi); await j.pause(150);
       oreille.classList.add('la', 'mot-entier');
-      r = (await j.attendre(Ecoute.ecouter(mot, ctx, micro.flux, n => oreille.style.setProperty('--niveau', n)))).verdict;
+      r = (await j.attendre(Ecoute.ecouter(mot, ctx, micro.flux, n => oreille.style.setProperty('--niveau', n), groupe.art))).verdict;
       oreille.classList.remove('la', 'mot-entier');
       if (r !== 'rien' && r !== 'doute') break;
       if (essai === 0) await j.consigne(r === 'rien' ? 'aToi' : 'redis'); // une seconde chance
@@ -347,13 +350,17 @@ function creerLecteur(j, zone, montrer) {
   };
 
   // Renvoie 'bon' (reconnu), 'revoir' (pas reconnu) ou 'neutre' (rien n'a été vérifié).
-  return async (mot, aide) => {
+  // Dans l'histoire (suite), le conteur enchaîne avec le mot lu : ni « bravo » ni « compare », le récit continue.
+  return async (mot, aide, g = {}) => {
+    groupe = g;
+    const conter = async () => { await montrer(mot); j.montrer(g.suite); await j.dire(g.suite, .9); };
     let syl = dessiner(mot, aide);
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
     if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
-    if (premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
-    if (syl.length > 1) for (const [i, s] of syl.entries()) {
+    const direct = g.suite && reconnait; // le groupe d'un seul élan ; les syllabes reviennent si elle bute
+    if (!direct && premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
+    if (!direct && syl.length > 1) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
       await aToi();
       await j.dire(sylTexte(MOTS[mot].syl[i]), .7); // le modèle, pour se comparer
@@ -361,7 +368,7 @@ function creerLecteur(j, zone, montrer) {
 
     if (reconnait) {
       syl.forEach(x => x.classList.remove('attente', 'active'));
-      await j.consigne(syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
+      await j.consigne(!direct && syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
       let r = await verifier(mot);
       if (r !== 'bon' && r !== 'panne') {
         await j.consigne('ensemble');
@@ -375,12 +382,13 @@ function creerLecteur(j, zone, montrer) {
         r = await verifier(mot);
       }
       if (r === 'bon') {
-        acquis(mot); carillon(); etincelles(); await montrer(mot); await j.consigne('bienLu');
+        acquis(mot); carillon(); etincelles();
+        if (g.suite) await conter(); else { await montrer(mot); await j.consigne('bienLu'); }
         return 'bon';
       }
       if (r !== 'panne') {
         if (r === 'autre') rate(mot); // un doute ou un silence n'est pas une faute
-        await j.consigne('compare'); await j.dire(mot, .75); await montrer(mot);
+        if (g.suite) await conter(); else { await j.consigne('compare'); await j.dire(mot, .75); await montrer(mot); }
         return 'revoir';
       }
       // Écoute indisponible (micro refusé, panne) : on continue sans juger.
@@ -391,12 +399,84 @@ function creerLecteur(j, zone, montrer) {
 
     syl.forEach(x => { x.classList.remove('attente'); x.classList.add('active'); });
     await aToi();
+    if (g.suite) { await conter(); return 'neutre'; }
     // Rien n'a été vérifié : on donne le modèle, sans féliciter.
     if (tour++ % 2 === 0) await j.consigne('compare');
     await j.dire(mot, .75);
     await montrer(mot);
     return 'neutre';
   };
+}
+// Un personnage de l'histoire, dessiné (persos.js), posé dans le décor.
+function creerPerso(scene, mot, [x, y], t) {
+  const p = PERSOS[mot], e = document.createElement('button');
+  e.className = 'perso ' + p.entre; e.dataset.mot = mot; e.disabled = true; e.setAttribute('aria-label', mot);
+  e.innerHTML = `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
+  e.style.cssText = `left:${x}%;bottom:${y}%;--t:${t}`;
+  scene.append(e); return e;
+}
+function animer(e, classe, ms = 900) {
+  e.classList.remove(classe); void e.offsetWidth; e.classList.add(classe);
+  setTimeout(() => e.classList.remove(classe), ms);
+}
+// Le petit geste entre deux lectures. Rien à perdre : à côté, l'objet revient ; si elle hésite, ce qu'il faut toucher brille.
+function gesteConte(scene, g) {
+  const tous = m => [...scene.querySelectorAll(`.perso[data-mot="${m}"]`)];
+  return new Promise(res => {
+    const restent = new Set(g.vers || []), sources = tous(g.glisse || g.touche);
+    let coups = 0, rates = 0, calme = 0;
+    const aider = oui => [...sources.filter(e => !e.pose), ...[...restent].flatMap(tous)].forEach(e => e.classList.toggle('aide', oui));
+    const horloge = setInterval(() => {
+      if (!scene.isConnected) return clearInterval(horloge);
+      if (micro.sourd) return;
+      if (++calme === 5) aider(true);
+      if (calme % 14 === 0) dire(g.dit, .9);
+    }, 1000);
+    const finir = () => { clearInterval(horloge); aider(false); sources.forEach(e => { e.disabled = true; e.onclick = e.onpointerdown = null; e.pose = false; e.classList.remove('prenable'); }); res(); };
+    const vit = e => { calme = 0; animer(e, 'joue', 1600); };
+
+    if (g.touche) return sources.forEach(e => {
+      e.disabled = false;
+      e.onclick = () => {
+        if (e.pose) return;
+        aider(false); vit(e); carillon([660 + coups * 110, 880 + coups * 110]); if (SONS['bruit:' + g.touche]) dire('bruit:' + g.touche);
+        if (g.va) [e.style.left, e.style.bottom] = g.va[coups].map(n => n + '%');
+        if (g.tour) animer(e, 'tour', 2600);
+        coups++;
+        if (g.toutes) { e.pose = true; e.classList.add('allume'); }
+        if (g.toutes ? sources.every(x => x.pose) : coups >= (g.va?.length || 1)) { sources.forEach(x => { x.pose = true; }); setTimeout(finir, g.tour ? 2600 : 1300); }
+      };
+    });
+
+    sources.forEach(e => {
+      e.disabled = false; e.classList.add('prenable');
+      e.onpointerdown = d => {
+        if (e.pose) return;
+        d.preventDefault(); aider(false); calme = 0;
+        try { e.setPointerCapture(d.pointerId); } catch { /* pointeur déjà levé */ }
+        const depart = [e.style.left, e.style.bottom], r = e.getBoundingClientRect(), s = scene.getBoundingClientRect();
+        const [ex, ey] = [d.clientX - r.left - r.width / 2, d.clientY - r.bottom]; // où le doigt tient l'objet
+        e.classList.add('tenu');
+        e.onpointermove = m => {
+          e.style.left = Math.min(98, Math.max(2, (m.clientX - ex - s.left - scene.clientLeft) / scene.clientWidth * 100)) + '%';
+          e.style.bottom = Math.min(88, Math.max(-4, (s.bottom - scene.clientTop - m.clientY + ey) / scene.clientHeight * 100)) + '%';
+        };
+        const lacher = () => {
+          e.onpointermove = e.onpointerup = e.onpointercancel = null; e.classList.remove('tenu'); calme = 0;
+          const o = e.getBoundingClientRect(), marge = 1 + rates * .4; // de plus en plus facile
+          const proche = [...restent].flatMap(tous).map(c => { const q = c.getBoundingClientRect(); return { c, d: Math.hypot(o.left + o.width / 2 - q.left - q.width / 2, o.top + o.height / 2 - q.top - q.height / 2) / ((q.width + o.width) / 2 * .75) }; }).sort((a, b) => a.d - b.d)[0];
+          if (!proche || proche.d > marge) { rates++; [e.style.left, e.style.bottom] = depart; if (rates > 1) aider(true); return; }
+          const c = proche.c; restent.delete(c.dataset.mot);
+          e.pose = true; e.classList.remove('prenable'); c.append(e); // il suivra celui qui le reçoit
+          e.style.left = g.place[0] * 100 + '%'; e.style.bottom = g.place[1] * 100 + '%'; e.style.setProperty('--t', g.taille * getComputedStyle(c).getPropertyValue('--t'));
+          vit(c); carillon([660, 880, 1100]);
+          if (g.tour) setTimeout(() => animer(c, 'tour', 2600), 300);
+          if (!restent.size) setTimeout(finir, g.tour ? 700 : 1300);
+        };
+        e.onpointerup = e.onpointercancel = lacher;
+      };
+    });
+  });
 }
 async function bruit(mot) { if (SONS['bruit:' + mot]) await dire('bruit:' + mot); else carillon([523, 784, 1047]); }
 
@@ -430,11 +510,7 @@ const JEUX = {
     const scene = j.plateau.querySelector('.decor'), carte = j.plateau.querySelector('.lecture');
     let ici;
     const lire = creerLecteur(j, carte, async mot => {
-      const e = document.createElement('button');
-      e.className = 'perso'; e.disabled = true; e.setAttribute('aria-label', mot);
-      e.innerHTML = `<span>${MOTS[mot].img}</span>`;
-      e.style.cssText = `left:${ici.x}%;bottom:${ici.y}%;--t:${ici.t}`;
-      scene.append(e);
+      [[ici.x, ici.y], ...(ici.aussi || [])].forEach((p, i) => creerPerso(scene, mot, p, ici.t).style.setProperty('--retard', i * .22 + 's'));
       await bruit(mot); j.vivant();
     });
     const raconter = async t => { j.montrer(t); await j.dire(t, .9); };
@@ -447,8 +523,14 @@ const JEUX = {
       await raconter(p.dit);
       if (n === 0) await j.consigne('magie');
       carte.classList.remove('cachee');
-      if (await lire(p.mot, p.aide || 'couleur') === 'bon') reconnus++;
+      if (await lire(p.mot, p.aide || 'couleur', p) === 'bon') reconnus++;
       carte.classList.add('cachee');
+      if (p.geste) {
+        const fait = gesteConte(scene, p.geste);
+        await raconter(p.geste.dit);
+        await j.attendre(fait);
+        if (p.geste.puis) await raconter(p.geste.puis);
+      }
       j.points(n + 1, pas.length);
       await j.pause(500);
     }
@@ -456,7 +538,7 @@ const JEUX = {
     await raconter(fin);
     scene.querySelectorAll('.perso').forEach(e => {
       e.disabled = false;
-      e.onclick = () => { e.classList.remove('saute'); void e.offsetWidth; e.classList.add('saute'); bruit(e.getAttribute('aria-label')); };
+      e.onclick = x => { x.stopPropagation(); animer(e, 'saute', 700); animer(e, 'joue', 1600); bruit(e.dataset.mot); };
     });
     j.consigne('toucheAmis').catch(() => {});
     await j.attendre(clic(bouton(j.actions, 'Fin', 'gros')));
@@ -614,6 +696,82 @@ async function choisir(j, options, bon, afficher, siFaux, avant, entete = '') {
   return premier;
 }
 
+/* ---------- Installer l'écoute ---------- */
+const enIcone = () => navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+// Renvoie vrai si l'écoute marche. dit(texte, part) raconte où on en est.
+async function installerEcoute(dit) {
+  dit('Téléchargement…', 0);
+  await Ecoute.installer(n => dit(`Téléchargement : ${Math.round(n * 100)} %`, n));
+  etat.ecoute = true; garder(); dit('Préparation…', 1);
+  return Ecoute.preparer();
+}
+// Ouvert par le lien, dans le navigateur : on montre d'abord comment mettre le jeu sur l'écran d'accueil.
+let invite = null; // Chrome, Edge : le navigateur nous confie sa fenêtre d'installation, à ouvrir depuis notre bouton
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (app.querySelector('.guide-installer')) guider(); });
+addEventListener('appinstalled', () => { invite = null; if (app.querySelector('.guide-installer')) guider(true); });
+const PARTAGER = '<svg class="signe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H5v12h14V9h-3M12 15V2M8 6l4-4 4 4"/></svg>';
+function appareil() {
+  const u = navigator.userAgent;
+  if (/iPhone|iPod/.test(u)) return 'iphone';
+  if (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ipad'; // l'iPad se présente comme un Mac
+  return /Android/.test(u) ? 'android' : 'ordinateur';
+}
+const GUIDES = {
+  ipad: ["Sur ton iPad", [`Dans <b>Safari</b>, touche <b>Partager</b> ${PARTAGER}, en haut de l'écran.`, "Touche <b>Sur l'écran d'accueil</b> (fais défiler si besoin), puis <b>Ajouter</b>.", "Ferme Safari et ouvre le jeu avec sa <b>nouvelle icône</b>."]],
+  iphone: ["Sur ton iPhone", [`Dans <b>Safari</b>, touche <b>Partager</b> ${PARTAGER}. Tu ne le vois pas ? Touche d'abord <b>•••</b>.`, "Touche <b>Sur l'écran d'accueil</b> (fais défiler si besoin), puis <b>Ajouter</b>.", "Ferme Safari et ouvre le jeu avec sa <b>nouvelle icône</b>."]],
+  android: ["Sur ton appareil Android", ["Dans <b>Chrome</b>, touche le menu <b>⋮</b>, en haut à droite.", "Touche <b>Ajouter à l'écran d'accueil</b>, puis <b>Installer</b>.", "Ouvre le jeu avec sa <b>nouvelle icône</b>."]],
+  ordinateur: ["Pour jouer sur un iPad ou un téléphone", ["Ouvre cette même adresse sur l'appareil, dans <b>Safari</b> (iPad, iPhone) ou <b>Chrome</b> (Android).", "La marche à suivre s'affichera : il suffit de trois gestes.", "Tu peux aussi jouer ici, sur l'ordinateur."]],
+};
+function guider(fait) {
+  partie++;
+  const ou = appareil(), [titre, etapes] = GUIDES[ou];
+  // Apple n'autorise aucun site à ouvrir l'installation : sur iPad et iPhone, le bouton ouvre au mieux le menu Partager.
+  const partage = /^ip/.test(ou) && !!navigator.share, bouton = !fait && (invite || partage);
+  app.innerHTML = `<div class="garde offre guide-installer"><img src="icones/icone-180.png" alt="" width="84" height="84"><h1>Le château des sons</h1>
+    <p>${fait ? "C'est installé ! Ferme cette page et ouvre le jeu avec sa nouvelle icône." : "Un jeu gratuit pour apprendre à lire. Installe-le : il s'ouvrira en plein écran, sans barre ni lien, même sans Internet."}</p>
+    ${bouton ? '<button class="gros" id="installerJeu">Installer le jeu</button>' : ''}
+    ${bouton && partage ? "<p>Dans le menu qui s'ouvre, choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</p>" : ''}
+    ${fait || invite ? '' : `<h2>${bouton ? "Tu ne le vois pas dans ce menu ?" : titre}</h2><ol>${etapes.map(e => `<li><span>${e}</span></li>`).join('')}</ol>`}
+    <button class="${bouton ? 'discret' : 'gros clair'}" id="jouerIci">Jouer ici, sans installer</button></div>`;
+  app.querySelector('#jouerIci').onclick = () => { accueil(); ouvrirEcoute(); };
+  if (bouton) app.querySelector('#installerJeu').onclick = async () => {
+    if (!invite) return navigator.share({ title: 'Le château des sons', url: location.href }).catch(() => {}); // menu refermé
+    const i = invite; invite = null; // ne sert qu'une fois
+    await i.prompt();
+    if ((await i.userChoice).outcome !== 'accepted' && app.querySelector('.guide-installer')) guider();
+  };
+}
+// Déjà installée : on prépare l'écoute en avance, pour ne pas faire attendre le premier mot. Sinon, on la propose.
+async function ouvrirEcoute() {
+  if (!etat.ecoute) return;
+  if (await Ecoute.installee()) Ecoute.preparer();
+  else if (!etat.sansEcoute && navigator.onLine && window.caches && navigator.mediaDevices && app.querySelector('.accueil')) proposerEcoute();
+}
+// À l'ouverture, tant que l'écoute n'est pas installée. L'adulte peut remettre à plus tard ou refuser.
+function proposerEcoute() {
+  const moi = ++partie;
+  app.innerHTML = `<div class="garde offre"><h2>Pour les parents</h2>
+    <p>Le jeu peut écouter ton enfant et vérifier les mots lus. Il faut télécharger l'écoute une seule fois : ${Ecoute.poids} Mo, de préférence en Wi-Fi. Sa voix reste sur l'appareil.</p>
+    <progress max="1" value="0" hidden></progress><p class="ou" role="status"></p>
+    <div><button class="gros" id="telecharger">Télécharger</button> <button class="gros clair" id="plusTard">Plus tard</button></div>
+    <button class="discret" id="jamais">Ne plus demander</button></div>`;
+  const $ = s => app.querySelector(s), barre = $('progress'), ou = $('.ou');
+  $('#plusTard').onclick = accueil;
+  $('#jamais').onclick = () => { etat.sansEcoute = true; garder(); accueil(); };
+  $('#telecharger').onclick = async () => {
+    $('#telecharger').disabled = true; $('#jamais').hidden = true; barre.hidden = false;
+    try {
+      const ok = await installerEcoute((t, n) => { ou.textContent = t; barre.value = n; });
+      if (moi !== partie) return; // déjà parti jouer : l'écoute servira au prochain mot
+      ou.textContent = ok ? "C'est prêt !" : "C'est téléchargé, mais l'écoute ne démarre pas ici. Le jeu marche quand même, sans vérifier.";
+      barre.hidden = $('#telecharger').hidden = true; $('#plusTard').textContent = 'Jouer';
+    } catch (e) {
+      if (moi !== partie) return;
+      ou.textContent = 'Échec : ' + e.message + '. Réessaie.'; barre.hidden = true; $('#telecharger').disabled = false; $('#jamais').hidden = false;
+    }
+  };
+}
+
 /* ---------- Espace parents ---------- */
 function garde() {
   taire();
@@ -642,7 +800,7 @@ function aEnregistrer(l) {
 async function parents() {
   await voixPretes;
   const prete = await Ecoute.installee();
-  const installe = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const installe = enIcone();
   const rates = Object.entries(etat.rates).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const faits = LECONS.map(l => `${l.son} : ${l.etapes.filter(e => etat.faits[e.id]).length} sur ${l.etapes.length}`).join(' · ');
   app.innerHTML = `<div class="parents"><div class="haut"><h1>Espace parents</h1><button class="discret" id="retour">Retour au jeu</button></div>
@@ -681,11 +839,9 @@ async function parents() {
       fermerMicro(); e.target.disabled = false;
     };
   } else $('#installer').onclick = async e => {
-    e.target.disabled = true; dit('Téléchargement…');
+    e.target.disabled = true;
     try {
-      await Ecoute.installer(n => dit(`Téléchargement : ${Math.round(n * 100)} %`));
-      etat.ecoute = true; garder(); dit('Préparation…');
-      const ok = await Ecoute.preparer();
+      const ok = await installerEcoute(dit);
       if (e.target.isConnected) { await parents(); app.querySelector('#resultat').textContent = ok ? "C'est installé !" : "Installé, mais l'écoute ne démarre pas ici."; }
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
@@ -730,5 +886,4 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-accueil();
-if (etat.ecoute) Ecoute.preparer(); // en avance, pour ne pas faire attendre le premier mot
+if (enIcone()) { accueil(); ouvrirEcoute(); } else guider();

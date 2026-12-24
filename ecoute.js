@@ -32,10 +32,12 @@ const INVENTES = {
 // Autres mots du jeu et syllabes courantes, communs à toutes les écoutes.
 const COMMUNS = 'lama moto ami mou loulou bijou doudou coucou caribou chou chat vache mouche cheval bouche douche roi moi toi poire étoile voiture voile mouton boulot cochon cloche noisette la ma lou lot lu mu joue jus chie cou cas voix poids tu riz bi beau che va mot eau eu oh u o i a jo ju jeu ri ro hache patate maman papa';
 
-function grammaire(mot) {
+// art : petit mot lu devant (« des étoiles »). Les pièges le reçoivent aussi, sinon il ferait pencher vers le bon mot.
+function grammaire(mot, art = '') {
   const [justes, autres] = INVENTES[mot] || [[], []];
   const suites = autres.flatMap((l, i) => l.split(' ').map(x => justes.map((s, k) => (k === i ? x : s)).join(' ')));
-  return [...new Set([mot, ...PIEGES[mot].split(' '), justes.join(' '), ...suites, ...COMMUNS.split(' ')])].filter(Boolean).concat('[unk]');
+  const proches = [mot, ...PIEGES[mot].split(' '), justes.join(' '), ...suites].filter(Boolean);
+  return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...COMMUNS.split(' ')])].concat('[unk]');
 }
 
 const Ecoute = {
@@ -79,7 +81,7 @@ const Ecoute = {
   // Écoute un mot sur le flux du micro. Renvoie { verdict, entendu } :
   // 'bon', 'autre' (autre chose lu), 'doute' (pas assez sûr pour juger), 'rien' ou 'panne'.
   // S'arrête dès que le mot est reconnu, 1,8 s après une autre réponse, ou après 10 s de silence.
-  ecouter(mot, ctx, flux, surNiveau = () => {}) {
+  ecouter(mot, ctx, flux, surNiveau = () => {}, art = '') {
     return new Promise(res => {
       let r, source, relais, horloge, fini = false, finVoix = 0, fort = 0;
       const textes = [], conf = [], debut = performance.now();
@@ -93,7 +95,7 @@ const Ecoute = {
       };
       this.arret = () => finir('rien');
       try {
-        r = new this.modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot))); r.setWords(true);
+        r = new this.modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot, art))); r.setWords(true);
         r.on('result', e => {
           if (fini || !e.result.text) return;
           textes.push(e.result.text); (e.result.result || []).forEach(m => conf.push(m.conf));

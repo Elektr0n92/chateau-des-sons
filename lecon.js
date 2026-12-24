@@ -39,6 +39,10 @@ const MOTS = {
 // aide : 'bloc' (couleur + bloc), 'couleur' (couleur seule), 'aucune' (mot en noir)
 const etape = (id, titre, signe, jeu, reste) => ({ id, titre, signe, jeu, ...reste });
 
+// Une histoire (conte) : le conteur demande (dit), l'enfant lit « art + mot », le conteur enchaîne (suite).
+// x, y : place dans le décor en % ; t : taille ; aussi : autres places, au pluriel ; nuit : le ciel s'assombrit avant ce mot.
+// geste : ce que l'enfant fait ensuite avec ce qu'il a créé. touche : toucher un personnage (va : il se déplace à chaque fois ; toutes : tous ceux du nom).
+//   glisse / vers : l'amener sur un autre (un par personnage cité) ; place, taille : où il se pose, en part de celui qui le reçoit. tour : départ et retour.
 const LECONS = [
   { son: 'ou', etapes: [
     etape('chauffe', 'Je lis', 'ma', 'karaoke', { mots: [['lama', 'bloc'], ['moto', 'bloc'], ['ami', 'bloc']] }),
@@ -51,13 +55,21 @@ const LECONS = [
       ['Le caribou a un bijou.', '🦌💎', '🦌🧸', '🦙💎'],
       ['Le lama a un doudou.', '🦙🧸', '🦙💎', '🦌🧸'],
       ['Loulou a une moto.', '🐺🏍️', '🐺🧸', '🦌🏍️']] }),
-    // x, y : place dans le décor en % ; t : taille ; nuit : le ciel s'assombrit avant ce mot
     etape('conte', 'Histoire', '✨', 'conte', { decor: 'plaine', debut: "Il était une fois une grande plaine, toute blanche et toute vide.", fin: "Bonne nuit, les amis ! Tu as créé toute l'histoire.", pas: [
-      { dit: "Tout à coup, quelqu'un arrive. Qui est-ce ?", mot: 'caribou', x: 30, y: 24, t: 1.5 },
-      { dit: "Il cherche un trésor dans la neige. Que trouve-t-il ?", mot: 'bijou', x: 50, y: 12, t: 0.7 },
-      { dit: "Vroum ! Quel est ce bruit ?", mot: 'moto', x: 72, y: 10, t: 1.2 },
-      { dit: "Un ami arrive ! Qui est-ce ?", mot: 'loulou', x: 88, y: 26, t: 1.1 },
-      { dit: "Il fait nuit. Pour bien dormir, il leur faut quelque chose de doux.", mot: 'doudou', x: 14, y: 8, t: 1, nuit: true }] }),
+      { dit: "Tout à coup, quelqu'un arrive. Qui est-ce ?", mot: 'caribou', art: 'un', x: 16, y: 22, t: 1.4,
+        suite: "Un caribou ! Il a de grands bois, et il marche dans la neige.",
+        geste: { dit: "Touche le caribou pour le faire avancer.", touche: 'caribou', va: [[40, 14]] } },
+      { dit: "Il cherche un trésor dans la neige. Que trouve-t-il ?", mot: 'bijou', art: 'un', x: 66, y: 6, t: 0.7,
+        suite: "Un bijou ! Il brille comme le soleil.",
+        geste: { dit: "Fais glisser le bijou jusqu'au caribou.", glisse: 'bijou', vers: ['caribou'], place: [.68, .2], taille: .32, puis: "Le caribou est tout fier !" } },
+      { dit: "Vroum ! Quel est ce bruit ?", mot: 'moto', art: 'une', x: 74, y: 10, t: 1.15,
+        suite: "Une moto ! Elle file sur la neige." },
+      { dit: "Un ami descend de la moto. Qui est-ce ?", mot: 'loulou', x: 90, y: 34, t: 1,
+        suite: "Loulou ! C'est le petit loup, et il veut jouer.",
+        geste: { dit: "Loulou veut faire un tour. Fais-le glisser sur la moto.", glisse: 'loulou', vers: ['moto'], place: [.42, .42], taille: .8, puis: "Vroum ! Loulou roule dans la neige.", tour: true } },
+      { dit: "Il fait nuit. Pour bien dormir, il leur faut quelque chose de doux.", mot: 'doudou', art: 'des', pluriel: 's', x: 12, y: 4, t: 0.7, nuit: true, aussi: [[24, 3], [6, 16]],
+        suite: "Des doudous ! Un pour chacun, et tout le monde s'endort.",
+        geste: { dit: "Donne un doudou à chaque ami.", glisse: 'doudou', vers: ['caribou', 'loulou'], place: [.95, -.05], taille: .5 } }] }),
   ] },
   { son: 'ch', etapes: [
     etape('ch-chauffe', 'Je lis', 'bijou', 'karaoke', { mots: [['bijou', 'bloc'], ['doudou', 'couleur'], ['moto', 'aucune']] }),
@@ -70,13 +82,21 @@ const LECONS = [
       ['Le chat a vu la mouche.', '🐱🪰', '🐱🐮', '🐮🪰'],
       ['La vache a un chou.', '🐮🥬', '🐱🥬', '🐮🧸'],
       ['Le chat a une moto.', '🐱🏍️', '🐮🏍️', '🐱🥬']] }),
-    // x, y : place dans le décor en % ; t : taille ; nuit : le ciel s'assombrit avant ce mot
     etape('ch-conte', 'Histoire', '✨', 'conte', { decor: 'prairie', debut: "Il était une fois une prairie, toute verte et toute vide.", fin: "Et ils font un grand festin ! Tu as créé toute l'histoire.", pas: [
-      { dit: "Un animal arrive au galop. Qui est-ce ?", mot: 'cheval', x: 28, y: 24, t: 1.6 },
-      { dit: "Une amie vient manger de l'herbe. Qui est-ce ?", mot: 'vache', x: 72, y: 22, t: 1.4 },
-      { dit: "Un petit animal dort au soleil. Qui est-ce ?", mot: 'chat', x: 50, y: 8, t: 0.9 },
-      { dit: "Bzzz ! Quelque chose le réveille.", mot: 'mouche', x: 53, y: 58, t: 0.6 },
-      { dit: "Tout le monde a faim ! Que trouvent-ils dans le jardin ?", mot: 'chou', x: 13, y: 8, t: 1 }] }),
+      { dit: "Un animal arrive au galop. Qui est-ce ?", mot: 'cheval', art: 'un', x: 24, y: 26, t: 1.4,
+        suite: "Un cheval ! Il galope dans l'herbe, puis il s'arrête.",
+        geste: { dit: "Touche le cheval pour le faire galoper.", touche: 'cheval', tour: true } },
+      { dit: "Une amie vient manger de l'herbe. Qui est-ce ?", mot: 'vache', art: 'une', x: 72, y: 24, t: 1.4,
+        suite: "Une vache ! Elle dit bonjour au cheval." },
+      { dit: "Un petit animal dort au soleil. Qui est-ce ?", mot: 'chat', art: 'un', x: 46, y: 6, t: 0.95,
+        suite: "Un chat ! Il ronronne, bien au chaud.",
+        geste: { dit: "Le chat veut mieux voir. Pose-le sur le dos de la vache.", glisse: 'chat', vers: ['vache'], place: [.36, .56], taille: .55, puis: "Il est bien, tout là-haut !" } },
+      { dit: "Bzzz ! Quelque chose le réveille.", mot: 'mouche', art: 'une', x: 56, y: 62, t: 0.55,
+        suite: "Une mouche ! Elle tourne autour de son nez.",
+        geste: { dit: "Touche la mouche pour la chasser.", touche: 'mouche', va: [[22, 66], [80, 72], [44, 74]], puis: "Ouf ! Elle s'en va plus loin." } },
+      { dit: "Tout le monde a faim ! Que trouvent-ils dans le jardin ?", mot: 'chou', art: 'des', pluriel: 'x', x: 12, y: 3, t: 0.7 , aussi: [[24, 2], [5, 14]],
+        suite: "Des choux ! Il y en a pour tout le monde.",
+        geste: { dit: "Donne un chou à la vache, et un chou au cheval.", glisse: 'chou', vers: ['vache', 'cheval'], place: [1, -.02], taille: .45 } }] }),
   ] },
   { son: 'oi', etapes: [
     etape('oi-chauffe', 'Je lis', 'chat', 'karaoke', { mots: [['chat', 'couleur'], ['vache', 'couleur'], ['loulou', 'aucune']] }),
@@ -89,13 +109,21 @@ const LECONS = [
       ['Le roi a une voiture.', '🤴🚗', '🤴🍐', '🐱🚗'],
       ['Le roi a vu une étoile.', '🤴⭐', '🤴🚗', '🐱⭐'],
       ['Le chat a une poire.', '🐱🍐', '🐱⭐', '🤴🍐']] }),
-    // x, y : place dans le décor en % ; t : taille ; nuit : le ciel s'assombrit avant ce mot
     etape('oi-conte', 'Histoire', '✨', 'conte', { decor: 'rivage', debut: "Il était une fois un royaume, au bord de la mer.", fin: "Le roi fait un vœu, et il s'endort. Tu as créé toute l'histoire.", pas: [
-      { dit: "Quelqu'un arrive avec une couronne. Qui est-ce ?", mot: 'roi', x: 34, y: 8, t: 1.5 },
-      { dit: "Il est venu de très loin. Avec quoi ?", mot: 'voiture', x: 12, y: 6, t: 1.3 },
-      { dit: "Il a faim. Que mange-t-il ?", mot: 'poire', x: 50, y: 8, t: 0.7 },
-      { dit: "Il regarde la mer. Que voit-il au loin ?", mot: 'voile', x: 78, y: 38, t: 1.1 },
-      { dit: "La nuit tombe. Qu'est-ce qui brille dans le ciel ?", mot: 'étoile', x: 58, y: 70, t: 1, nuit: true }] }),
+      { dit: "Quelqu'un arrive avec une couronne. Qui est-ce ?", mot: 'roi', art: 'un', x: 34, y: 6, t: 1.3,
+        suite: "Un roi ! Il marche sur la plage." },
+      { dit: "Le roi est venu de très loin. Qu'y a-t-il derrière lui ?", mot: 'voiture', art: 'une', x: 13, y: 4, t: 1.15,
+        suite: "Une voiture ! C'est la plus belle du royaume.",
+        geste: { dit: "Touche la voiture pour la faire klaxonner.", touche: 'voiture' } },
+      { dit: "Il a faim. Que mange-t-il ?", mot: 'poire', art: 'une', x: 56, y: 4, t: 0.6,
+        suite: "Une poire ! Elle est bien sucrée.",
+        geste: { dit: "Donne la poire au roi.", glisse: 'poire', vers: ['roi'], place: [.88, .5], taille: .3, puis: "Miam ! Merci pour la poire." } },
+      { dit: "Il regarde la mer. Que voit-il au loin ?", mot: 'voile', art: 'une', x: 80, y: 34, t: 1.3,
+        suite: "Une voile ! C'est un bateau qui rentre au port.",
+        geste: { dit: "Le roi veut prendre le bateau. Fais-le glisser jusqu'à la voile.", glisse: 'roi', vers: ['voile'], place: [.24, .28], taille: .5, puis: "Le roi regarde les vagues." } },
+      { dit: "La nuit tombe. Qu'est-ce qui brille dans le ciel ?", mot: 'étoile', art: 'des', pluriel: 's', x: 58, y: 72, t: 0.6, nuit: true, aussi: [[40, 80], [22, 68], [8, 80]],
+        suite: "Des étoiles ! Le roi en choisit une pour faire un vœu.",
+        geste: { dit: "Touche les étoiles pour les allumer.", touche: 'étoile', toutes: true } }] }),
   ] },
 ];
 
