@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
-const etat = Object.assign({ faits: {}, rates: {}, micro: true, reconnaissance: false, lecon: 0, tenue: {} }, lireEtat());
+const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {} }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
 function garder() { try { localStorage.setItem('chateau', JSON.stringify(etat)); } catch { /* stockage indisponible */ } }
 function rate(quoi) { etat.rates[quoi] = (etat.rates[quoi] || 0) + 1; garder(); }
@@ -118,7 +118,7 @@ function carillon(notes = [659, 880]) {
 /* ---------- Micro : détecte seulement qu'une voix a parlé. Rien n'est enregistré ni envoyé. ---------- */
 const micro = { flux: null, sourd: false, fond: .008 };
 async function ouvrirMicro() {
-  if (!etat.micro || !navigator.mediaDevices?.getUserMedia) return false;
+  if (!(etat.micro || etat.ecoute) || !navigator.mediaDevices?.getUserMedia) return false;
   if (micro.flux?.getAudioTracks()[0].readyState === 'live') return true;
   try {
     reveillerSon();
@@ -149,8 +149,7 @@ function attendreVoix(surNiveau) {
   return { promesse, stop: () => clearInterval(minuterie) };
 }
 
-/* ---------- Reconnaissance vocale de l'appareil (activée par le parent) ---------- */
-const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+/* ---------- Comparer ce qui a été entendu (ecoute.js) au mot affiché ---------- */
 // Rapproche les homophones : « bijoux » = « bijou », « mot tôt » = « moto », « carie boue » = « caribou ».
 const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g, 'i').replace(/(.)\1/g, '$1')
   .replace(/(.)[stxpdz]+$/, '$1').replace(/(..)e$/, '$1');
@@ -169,41 +168,6 @@ function memeMot(entendu, mot) {
       if (!cible.startsWith(suite)) return false;
     }
     return false;
-  });
-}
-// Renvoie 'bon', 'autre' (autre chose entendu), 'rien' ou 'panne'.
-function reconnaitre(mot, surTexte = () => {}) {
-  return new Promise(res => {
-    let r, entendu = [], erreur = '', fini = false;
-    const finir = () => {
-      if (fini) return;
-      fini = true; clearTimeout(limite); reconnaitre.arret = null;
-      try { r.abort(); } catch { /* déjà arrêtée */ }
-      surTexte(entendu[0] || '', erreur);
-      if (entendu.some(t => memeMot(t, mot))) res('bon');
-      else if (entendu.length) res('autre');
-      else res(['', 'no-speech', 'aborted'].includes(erreur) ? 'rien' : 'panne');
-    };
-    let limite;
-    const armer = ms => {
-      clearTimeout(limite);
-      limite = setTimeout(() => { try { r.stop(); } catch { /* déjà arrêtée */ } limite = setTimeout(finir, 2000); }, ms); // iOS oublie parfois « end »
-    };
-    armer(20000); // laisse le temps d'accepter le micro la première fois
-    try {
-      r = new Reco();
-      r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 5;
-      r.onresult = e => {
-        const d = e.results[e.results.length - 1];
-        entendu = Array.from(d, a => a.transcript.trim()).filter(Boolean);
-        if (d.isFinal) finir();
-      };
-      r.onstart = () => armer(7000);
-      r.onerror = e => { erreur = e.error; };
-      r.onend = finir;
-      reconnaitre.arret = finir;
-      r.start();
-    } catch { erreur = 'demarrage'; finir(); }
   });
 }
 
@@ -237,7 +201,7 @@ function chateau() {
 }
 
 function accueil() {
-  partie++; taire(); fermerMicro(); reconnaitre.arret?.();
+  partie++; taire(); fermerMicro(); Ecoute.arret?.();
   const l = lecon(), suivante = l.etapes.find(e => !etat.faits[e.id]);
   app.innerHTML = `<div class="accueil">
     <div class="neige" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--t:${8 + (i * 7) % 9}s;--r:${-(i * 13) % 17}s;--g:${5 + (i * 5) % 7}px"></i>`).join('')}</div>
@@ -342,7 +306,7 @@ const clic = b => new Promise(r => { b.onclick = r; });
 // Fait lire un mot : syllabe par syllabe, puis en entier. Partagé par le karaoké et l'histoire magique.
 // zone : où dessiner le mot ; montrer(mot) : ce qui apparaît une fois le mot lu.
 function creerLecteur(j, zone, montrer) {
-  let reconnait = etat.reconnaissance && !!Reco, aMicro = false, premier = true, tour = 0;
+  let reconnait = etat.ecoute, aMicro = false, premier = true, tour = 0;
   zone.innerHTML = `<div class="zone"></div><div class="ecoute">${ICONES.micro}</div>`;
   const oreille = zone.querySelector('.ecoute');
   const lu = bouton(j.actions, "J'ai lu", 'gros');
@@ -367,22 +331,17 @@ function creerLecteur(j, zone, montrer) {
     v?.stop(); oreille.classList.remove('la'); lu.style.visibility = 'hidden'; j.vivant();
   };
 
-  // Avec reconnaissance : après « À toi ! », le jeu écoute tout seul, sans rien à toucher.
+  // Après « À toi ! », le jeu écoute tout seul, sans rien à toucher.
   const verifier = async mot => {
-    let r, erreur;
+    let r;
     for (let essai = 0; essai < 2; essai++) {
-      taire(); fermerMicro(); // iOS n'accepte qu'une écoute à la fois
-      j.montrer(PHRASES.aToi);
-      if (reconnaitre.surToucher) { // l'appareil refuse l'écoute automatique : un bouton la lance
-        const b = bouton(j.actions, ICONES.micro, 'gros rond', 'Parler');
-        await j.attendre(clic(b)); b.remove();
-      } else await j.pause(150);
+      if (!await j.attendre(ouvrirMicro())) return 'panne';
+      reveillerSon(); j.montrer(PHRASES.aToi); await j.pause(150);
       oreille.classList.add('la', 'mot-entier');
-      r = await j.attendre(reconnaitre(mot, (_, e) => { erreur = e; }));
-      oreille.classList.remove('la', 'mot-entier'); reveillerSon();
-      if (r === 'panne' && erreur === 'not-allowed' && !reconnaitre.surToucher) { reconnaitre.surToucher = true; essai--; continue; }
-      if (r !== 'rien') break;
-      if (essai === 0) await j.consigne('aToi'); // silence : on lui laisse une seconde chance
+      r = (await j.attendre(Ecoute.ecouter(mot, ctx, micro.flux, n => oreille.style.setProperty('--niveau', n)))).verdict;
+      oreille.classList.remove('la', 'mot-entier');
+      if (r !== 'rien' && r !== 'doute') break;
+      if (essai === 0) await j.consigne(r === 'rien' ? 'aToi' : 'redis'); // une seconde chance
     }
     return r;
   };
@@ -390,7 +349,9 @@ function creerLecteur(j, zone, montrer) {
   // Renvoie 'bon' (reconnu), 'revoir' (pas reconnu) ou 'neutre' (rien n'a été vérifié).
   return async (mot, aide) => {
     let syl = dessiner(mot, aide);
-    aMicro = await j.attendre(ouvrirMicro());
+    const ouvert = await j.attendre(ouvrirMicro());
+    aMicro = ouvert && etat.micro;
+    if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
     if (premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
     if (syl.length > 1) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
@@ -402,7 +363,7 @@ function creerLecteur(j, zone, montrer) {
       syl.forEach(x => x.classList.remove('attente', 'active'));
       await j.consigne(syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
       let r = await verifier(mot);
-      if (r === 'autre' || r === 'rien') {
+      if (r !== 'bon' && r !== 'panne') {
         await j.consigne('ensemble');
         syl = dessiner(mot, 'bloc');
         for (const [i, s] of syl.entries()) {
@@ -418,12 +379,13 @@ function creerLecteur(j, zone, montrer) {
         return 'bon';
       }
       if (r !== 'panne') {
-        rate(mot); await j.consigne('compare'); await j.dire(mot, .75); await montrer(mot);
+        if (r === 'autre') rate(mot); // un doute ou un silence n'est pas une faute
+        await j.consigne('compare'); await j.dire(mot, .75); await montrer(mot);
         return 'revoir';
       }
-      // Reconnaissance indisponible (refus, hors ligne…) : on continue sans juger.
+      // Écoute indisponible (micro refusé, panne) : on continue sans juger.
       reconnait = false;
-      aMicro = await j.attendre(ouvrirMicro());
+      aMicro = await j.attendre(ouvrirMicro()) && etat.micro;
       syl = dessiner(mot, aide);
     }
 
@@ -679,6 +641,7 @@ function aEnregistrer(l) {
 
 async function parents() {
   await voixPretes;
+  const prete = await Ecoute.installee();
   const installe = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   const rates = Object.entries(etat.rates).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const faits = LECONS.map(l => `${l.son} : ${l.etapes.filter(e => etat.faits[e.id]).length} sur ${l.etapes.length}`).join(' · ');
@@ -692,24 +655,40 @@ async function parents() {
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
-    <section><h2>Vérifier les mots lus</h2>${Reco ? `<label><input type="checkbox" id="reco" ${etat.reconnaissance ? 'checked' : ''}> Utiliser la reconnaissance vocale de l'appareil</label>
-      <p>Le jeu écoute le mot entier et ne félicite que s'il le reconnaît. Attention : l'appareil peut envoyer sa voix à Apple ou à Google pour la reconnaître, et il corrige parfois tout seul un mot mal lu. Reste ton propre juge.</p>
-      <p><button class="petit" id="essai">Essayer : dis « bijou »</button> <span id="resultat" aria-live="polite"></span></p>` : '<p>Cet appareil ou ce navigateur ne propose pas de reconnaissance vocale.</p>'}</section>
+    <section><h2>Vérifier les mots lus</h2>${prete ? `<label><input type="checkbox" id="ecoute" ${etat.ecoute ? 'checked' : ''}> Écouter le mot entier et vérifier</label>
+      <p>Le jeu ne félicite que s'il reconnaît le mot. Tout se passe sur l'appareil : sa voix n'est ni enregistrée ni envoyée. Il peut se tromper, surtout sur un mot bien lu qu'il n'a pas compris : reste son vrai juge.</p>
+      <p><button class="petit" id="essai">Essayer : dis « bijou »</button> <button class="petit" id="oublier">Désinstaller l'écoute</button> <span id="resultat" role="status"></span></p>`
+      : `<p>Le jeu peut écouter le mot entier et vérifier qu'il est bien lu. L'écoute s'installe une seule fois (${Ecoute.poids} Mo, en Wi-Fi), puis marche sans Internet. Sa voix reste sur l'appareil.</p>
+      <p><button class="petit" id="installer">Installer l'écoute</button> <span id="resultat" role="status"></span></p>`}</section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour les consonnes, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>
       ${LECONS.map(l => `<details><summary>Château « ${l.son} »</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section></div>`;
   const $ = s => app.querySelector(s);
-  $('#retour').onclick = () => { enregistreur?.stop(); reconnaitre.arret?.(); accueil(); };
+  $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
   $('#micro').onchange = e => { etat.micro = e.target.checked; garder(); };
-  if (Reco) {
-    $('#reco').onchange = e => { etat.reconnaissance = e.target.checked; garder(); };
-    $('#essai').onclick = async () => {
-      const z = $('#resultat'); z.textContent = 'J’écoute…';
-      let texte = '', err = '';
-      const r = await reconnaitre('bijou', (t, e) => { texte = t; err = e; });
-      z.textContent = { bon: `Reconnu : « ${texte} ».`, autre: `Entendu : « ${texte} ». Ce n'est pas « bijou ».`, rien: "Je n'ai rien entendu.",
-        panne: `Indisponible ici (${err}). Vérifie que Siri ou la dictée est activé et que tu as Internet.` }[r];
+  const dit = t => { const z = $('#resultat'); if (z) z.textContent = t; };
+  if (prete) {
+    $('#ecoute').onchange = e => { etat.ecoute = e.target.checked; garder(); };
+    $('#oublier').onclick = async () => { await Ecoute.oublier(); parents(); };
+    $('#essai').onclick = async e => {
+      e.target.disabled = true; dit('Je me prépare…');
+      if (!await ouvrirMicro()) dit('Le micro est refusé. Autorise-le dans les réglages de Safari ou de Chrome.');
+      else if (!await Ecoute.preparer()) dit("L'écoute ne démarre pas ici. Le jeu marche quand même, sans vérifier.");
+      else {
+        dit('J’écoute…');
+        const r = await Ecoute.ecouter('bijou', ctx, micro.flux);
+        dit({ bon: 'Reconnu : « bijou ».', autre: `Entendu : « ${r.entendu || '?'} ». Ce n'est pas « bijou ».`, doute: 'Pas assez sûr pour juger. Recommence.', rien: "Je n'ai rien entendu.", panne: "L'écoute est en panne." }[r.verdict]);
+      }
+      fermerMicro(); e.target.disabled = false;
     };
-  }
+  } else $('#installer').onclick = async e => {
+    e.target.disabled = true; dit('Téléchargement…');
+    try {
+      await Ecoute.installer(n => dit(`Téléchargement : ${Math.round(n * 100)} %`));
+      etat.ecoute = true; garder(); dit('Préparation…');
+      const ok = await Ecoute.preparer();
+      if (e.target.isConnected) { await parents(); app.querySelector('#resultat').textContent = ok ? "C'est installé !" : "Installé, mais l'écoute ne démarre pas ici."; }
+    } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
+  };
   $('#effacer').onclick = e => {
     if (e.target.dataset.sur) { etat.faits = {}; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
@@ -752,3 +731,4 @@ if ('serviceWorker' in navigator) {
 navigator.storage?.persist?.();
 habiller();
 accueil();
+if (etat.ecoute) Ecoute.preparer(); // en avance, pour ne pas faire attendre le premier mot

@@ -47,6 +47,7 @@ const SONS = {
   "Bravo ! Une fenêtre du château s'allume.": "p-fini.mp3",
   "Bravo, tu as bien lu !": "p-bienLu.mp3",
   "Je n'ai pas bien entendu. Lisons-le ensemble.": "p-ensemble.mp3",
+  "Je n'ai pas bien entendu. Redis le mot !": "p-redis.mp3",
   "À toi, relis le mot.": "p-relis.mp3",
   "Écoute, et compare.": "p-compare.mp3",
   "C'est terminé ! Une fenêtre du château s'allume.": "p-termine.mp3",

@@ -130,6 +130,7 @@ const PHRASES = {
   aToi: "À toi !",
   bienLu: "Bravo, tu as bien lu !",
   ensemble: "Je n'ai pas bien entendu. Lisons-le ensemble.",
+  redis: "Je n'ai pas bien entendu. Redis le mot !",
   relis: "À toi, relis le mot.",
   compare: "Écoute, et compare.",
   termine: "C'est terminé ! Une fenêtre du château s'allume.",
