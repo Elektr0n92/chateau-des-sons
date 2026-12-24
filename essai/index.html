@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Essai : écoute intégrée</title>
+<style>
+@font-face { font-family: Andika; src: url(../polices/andika-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: Andika; src: url(../polices/andika-latin-700-normal.woff2); font-weight: 700; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 1.1rem/1.45 Andika, sans-serif; color: #2b2150; background: linear-gradient(#cfc6ee, #fbe3da); min-height: 100vh; min-height: 100dvh; padding: 20px max(16px, 5vw); -webkit-user-select: none; user-select: none; }
+main { max-width: 760px; margin: auto; display: grid; gap: 18px; }
+h1 { font-size: 1.5rem; }
+button { font: 700 1.1rem Andika, sans-serif; color: #fff; background: #0f7c80; border: 0; border-radius: 18px; padding: 16px 22px; min-height: 58px; touch-action: manipulation; }
+button.clair { background: #fffdf8; color: #2b2150; }
+button:disabled { opacity: .4; }
+.boutons { display: flex; flex-wrap: wrap; gap: 12px; }
+.boutons button { flex: 1 1 200px; }
+#mot { font-size: min(24vw, 8rem); font-weight: 700; line-height: 1.2; text-align: center; }
+#carte { background: #fffdf8; border-radius: 28px; padding: 24px 16px; text-align: center; }
+#etat { font-size: 1.35rem; min-height: 2em; }
+#niveau { height: 12px; border-radius: 6px; background: #e6def5; overflow: hidden; }
+#niveau i { display: block; height: 100%; width: 0; background: #c8195f; }
+progress { width: 100%; height: 18px; accent-color: #0f7c80; }
+pre { font: inherit; font-size: .95rem; white-space: pre-wrap; background: #fffdf8; border-radius: 18px; padding: 16px; -webkit-user-select: text; user-select: text; }
+[hidden] { display: none !important; }
+small { font-size: .85rem; }
+</style>
+</head>
+<body><main>
+<h1>Essai de l'écoute intégrée</h1>
+<section id="accueil">
+  <p>Un adulte tient l'iPad, l'enfant lit 12 mots. Pour chaque mot, le jeu dit ce qu'il a compris, puis tu dis si c'était bien lu.</p>
+  <p>La voix reste sur l'appareil. Le premier lancement télécharge environ 48 Mo : utilise le Wi-Fi.</p><br>
+  <div class="boutons"><button id="go">Commencer</button></div>
+  <p id="info" role="status"></p><progress id="barre" max="1" value="0" hidden></progress>
+</section>
+<section id="jeu" hidden>
+  <p id="compte"></p>
+  <div id="carte"><div id="mot"></div><p id="etat" role="status"></p><div id="niveau"><i></i></div></div><br>
+  <p id="question" hidden><b>Toi, qu'as-tu entendu ?</b></p>
+  <div class="boutons" id="avis" hidden><button data-v="juste">Bien lu</button><button data-v="faux">Mal lu</button><button data-v="passe" class="clair">Recommencer ce mot</button></div>
+</section>
+<section id="fin" hidden><p>C'est fini, merci ! Envoie-moi ce texte :</p><br><pre id="bilan"></pre><br><div class="boutons"><button id="copier">Copier</button><button id="encore" class="clair">Refaire</button></div></section>
+<p><small>Moteur Vosk (vosk-browser 0.0.8) et modèle vosk-model-small-fr-0.22, licence Apache 2.0.</small></p>
+</main>
+<script src="vosk.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), pause = ms => new Promise(r => setTimeout(r, ms));
+// Une syllabe par case, comme dans le jeu
+const MOTS = { mou: ['mou'], loulou: ['lou', 'lou'], moto: ['mo', 'to'], bijou: ['bi', 'jou'], chat: ['cha'], doudou: ['dou', 'dou'], roi: ['roi'], vache: ['va', 'ch'], caribou: ['ca', 'ri', 'bou'], chou: ['chou'], poire: ['poi', 'r'], voiture: ['voi', 'tu', 'r'] };
+// Mots du jeu, puis mots « pièges » : sans eux, le moteur rangerait toute erreur sous le mot le plus proche.
+const LISTE = 'lama moto ami mou loulou bijou doudou coucou caribou chou chat vache mouche cheval bouche douche roi moi toi poire étoile voiture voile mouton boulot cochon cloche noisette la ma lou lot lu mu joue jus chie cou cas voix poids tu riz bi beau che va mot eau eu oh u o i a jo ju jeu ri ro ça hache patate maman papa'.split(' ');
+const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g, 'i').replace(/(.)\1/g, '$1').replace(/(.)[stxpdz]+$/, '$1').replace(/(..)e$/, '$1');
+const plat = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function memeMot(entendu, mot) {
+  const e = plat(entendu).split(/[^a-z]+/).filter(Boolean).map(sonner), cible = MOTS[mot].join(''), coupures = new Set([0]);
+  MOTS[mot].reduce((n, x) => (coupures.add(n + x.length), n + x.length), 0);
+  return e.some((_, i) => { let s = ''; for (let k = i; k < e.length; k++) { if (!coupures.has(s.length)) return false; s += e[k]; if (s === cible) return true; if (!cible.startsWith(s)) return false; } return false; });
+}
+const notes = []; let ctx, modele, charge = 0, surAudio = null;
+addEventListener('error', e => { $('#info').textContent = 'Erreur : ' + e.message; });
+
+async function telecharger() {
+  const cache = await caches.open('essai-modele').catch(() => null), deja = await cache?.match('modele-fr.tar.gz');
+  if (deja) return deja.blob();
+  const r = await fetch('modele-fr.tar.gz'); if (!r.ok) throw new Error('téléchargement impossible (' + r.status + ')');
+  const total = +r.headers.get('content-length') || 42155441, l = r.body.getReader(), bouts = []; let n = 0;
+  $('#barre').hidden = false;
+  for (;;) { const { done, value } = await l.read(); if (done) break; bouts.push(value); n += value.length; $('#barre').value = n / total; }
+  const b = new Blob(bouts); await cache?.put('modele-fr.tar.gz', new Response(b)).catch(() => {}); return b;
+}
+async function preparer() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+  $('#info').textContent = 'Autorise le micro…';
+  const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+  $('#info').textContent = 'Téléchargement…';
+  const url = URL.createObjectURL(await telecharger());
+  $('#info').textContent = 'Préparation…'; const t = performance.now();
+  modele = await Promise.race([Vosk.createModel(url, -1), pause(60000).then(() => { throw new Error('la préparation dure trop longtemps'); })]);
+  charge = Math.round(performance.now() - t); URL.revokeObjectURL(url);
+  const p = ctx.createScriptProcessor(4096, 1, 1); // ancien, mais accepté par tous les iPad
+  p.onaudioprocess = e => surAudio?.(e.inputBuffer.getChannelData(0));
+  ctx.createMediaStreamSource(flux).connect(p); p.connect(ctx.destination);
+}
+// Écoute un mot : s'arrête dès qu'il est reconnu, 1,8 s après une autre réponse, ou après 10 s de silence.
+function ecouter(mot) {
+  return new Promise(res => {
+    const r = new modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify([...LISTE, '[unk]'])), debut = performance.now(); r.setWords(true);
+    const textes = [], conf = []; let finVoix = 0, fini = false, partiel = '', fort = 0;
+    const finir = v => { if (fini) return; fini = true; clearInterval(h); surAudio = null; $('#niveau i').style.width = 0; r.remove(); res({ verdict: v, entendu: textes.join(' ') || partiel, conf: conf.length ? Math.min(...conf) : 0, delai: finVoix ? Math.round(performance.now() - finVoix) : 0 }); };
+    r.on('partialresult', e => { partiel = e.result.partial; });
+    r.on('result', e => { if (!e.result.text) return; textes.push(e.result.text); (e.result.result || []).forEach(m => conf.push(m.conf)); if (memeMot(textes.join(' '), mot)) finir('oui'); });
+    surAudio = d => {
+      const v = Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length); $('#niveau i').style.width = Math.min(100, v * 600) + '%';
+      if (v > .015) { fort++; finVoix = performance.now(); }
+      r.acceptWaveformFloat(new Float32Array(d), ctx.sampleRate);
+    };
+    const h = setInterval(() => { const t = performance.now(); if (textes.length && t - finVoix > 1800) finir('non'); else if (!textes.length && fort > 1 && t - finVoix > 3500) finir('non'); else if (t - debut > 20000 || (!fort && t - debut > 10000)) finir(textes.length || fort > 1 ? 'non' : 'rien'); }, 100);
+  });
+}
+async function jouer() {
+  $('#accueil').hidden = $('#fin').hidden = true; $('#jeu').hidden = false; notes.length = 0; const file = Object.keys(MOTS);
+  for (let i = 0; i < file.length; i++) {
+    const mot = file[i]; $('#compte').textContent = `Mot ${i + 1} sur ${file.length}`; $('#mot').textContent = mot; $('#avis').hidden = $('#question').hidden = true;
+    $('#etat').textContent = 'À toi !'; await ctx.resume();
+    const r = await ecouter(mot);
+    $('#etat').textContent = { oui: `✓ Reconnu : « ${r.entendu} »`, non: `Entendu : « ${r.entendu.replaceAll('[unk]', '?') || '?'} »`, rien: "Je n'ai rien entendu." }[r.verdict];
+    $('#avis').hidden = $('#question').hidden = false;
+    const avis = await new Promise(ok => document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => ok(b.dataset.v); }));
+    if (avis === 'passe') i--; else notes.push({ mot, ...r, avis });
+  }
+  const n = (a, v) => notes.filter(x => x.avis === a && (x.verdict === 'oui') === v).length, d = notes.map(x => x.delai).filter(Boolean).sort((a, b) => a - b);
+  $('#bilan').textContent = `Bien lus : ${n('juste', true)} reconnus, ${n('juste', false)} refusés à tort\nMal lus : ${n('faux', false)} refusés, ${n('faux', true)} acceptés à tort\nPréparation : ${charge} ms ; réponse : ${d[d.length >> 1] || 0} ms\n\n` + notes.map(x => `${x.mot} : ${x.avis === 'juste' ? 'bien lu' : 'mal lu'}, jeu : ${x.verdict} « ${x.entendu} » ${x.conf.toFixed(2)}`).join('\n');
+  $('#jeu').hidden = true; $('#fin').hidden = false;
+}
+$('#go').onclick = async () => { $('#go').disabled = true; try { await preparer(); await jouer(); } catch (e) { $('#info').textContent = 'Ça ne marche pas ici : ' + (e.message || e.name || e); $('#go').disabled = false; } };
+$('#encore').onclick = jouer;
+$('#copier').onclick = async () => { try { await navigator.clipboard.writeText($('#bilan').textContent); $('#copier').textContent = 'Copié'; } catch { $('#copier').textContent = 'Fais une capture d’écran'; } };
+</script>
+</body>
+</html>
