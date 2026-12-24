@@ -155,6 +155,7 @@ const PHRASES = {
   aide: "Lis doucement, syllabe par syllabe.",
   encore: "Presque ! Écoute encore.",
   lireMot: "Maintenant, le mot en entier. À toi !",
+  toutEnsemble: "Maintenant, lis tout ensemble. À toi !",
   aToi: "À toi !",
   bienLu: "Bravo, tu as bien lu !",
   ensemble: "Je n'ai pas bien entendu. Lisons-le ensemble.",

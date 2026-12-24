@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
-const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {} }, lireEtat());
+const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1 }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
 function garder() { try { localStorage.setItem('chateau', JSON.stringify(etat)); } catch { /* stockage indisponible */ } }
 function rate(quoi) { etat.rates[quoi] = (etat.rates[quoi] || 0) + 1; garder(); }
@@ -205,7 +205,7 @@ function accueil() {
   const l = lecon(), suivante = l.etapes.find(e => !etat.faits[e.id]);
   app.innerHTML = `<div class="accueil">
     <div class="neige" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--t:${8 + (i * 7) % 9}s;--r:${-(i * 13) % 17}s;--g:${5 + (i * 5) % 7}px"></i>`).join('')}</div>
-    <div class="haut"><h1>Le château des sons</h1><button class="discret" id="parents">Parents</button></div>
+    <div class="haut"><h1>Le château des sons</h1><div class="reglages"><button class="discret" id="niveau">Niveau ${etat.niveau}</button><button class="discret" id="parents">Parents</button></div></div>
     <div class="scene">${chateau()}<button class="heroine" aria-label="Écouter la princesse">${PRINCESSE}</button>
       <div class="royaumes">${LECONS.map((x, i) => `<button class="royaume ${x === l ? 'ici' : ''}" data-l="${i}" aria-label="Château du son ${x.son}" ${x === l ? 'aria-current="true"' : ''}>${x.son}${x.etapes.every(e => etat.faits[e.id]) ? '<i>★</i>' : ''}</button>`).join('')}
         <button class="royaume malle" id="malle" aria-label="Habiller la princesse">${ICONES.robe}</button></div></div>
@@ -213,9 +213,25 @@ function accueil() {
   </div>`;
   app.querySelector('.heroine').onclick = () => dire(PHRASES.bonjour, .95);
   app.querySelector('#parents').onclick = garde;
+  app.querySelector('#niveau').onclick = niveaux;
   app.querySelector('#malle').onclick = malle;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { etat.lecon = +b.dataset.l; garder(); accueil(); dire(lecon().son, .7); });
   app.querySelectorAll('.etape').forEach(b => b.onclick = () => jouer(l.etapes[b.dataset.i]));
+}
+
+// Comment l'enfant lit un mot, dans « Je lis », le karaoké et les histoires.
+const NIVEAUX = [
+  ['Syllabe par syllabe', ['une', 'va', 'che', 'une vache'], "Chaque morceau, puis tout ensemble."],
+  ["Tout d'un coup", ['une vache'], "Les couleurs aident. Les syllabes reviennent si le mot n'est pas reconnu."],
+  ['Sans aide', ['une vache'], "Le mot est écrit normalement, sans couleur."],
+];
+function niveaux() {
+  partie++; taire();
+  app.innerHTML = `<div class="garde offre niveaux"><h2>Choisir le niveau</h2>${NIVEAUX.map(([nom, morceaux, aide], i) => `<button data-n="${i + 1}" class="${etat.niveau === i + 1 ? 'choisi' : ''}" aria-pressed="${etat.niveau === i + 1}">
+    <b>${i + 1}. ${nom}</b><span class="exemple">${morceaux.map(m => `<i>${m}</i>`).join('')}</span><small>${aide}</small></button>`).join('')}
+    <button class="discret" id="retour">Retour</button></div>`;
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { etat.niveau = +b.dataset.n; garder(); carillon([880]); accueil(); });
+  app.querySelector('#retour').onclick = accueil;
 }
 
 /* La malle : l'enfant habille la princesse avec les cadeaux gagnés. */
@@ -315,8 +331,8 @@ function creerLecteur(j, zone, montrer) {
   lu.style.visibility = 'hidden';
   let groupe = {}; // dans l'histoire : { art, pluriel, suite }
   const dessiner = (mot, aide) => {
-    zone.querySelector('.zone').innerHTML = dessinerMot(mot, aide, groupe);
-    return [...zone.querySelectorAll('.syl')];
+    zone.querySelector('.zone').innerHTML = dessinerMot(mot, etat.niveau === 3 ? 'aucune' : aide, groupe);
+    return [...zone.querySelectorAll('.art, .syl')]; // les morceaux à lire : une, va, che
   };
 
   // L'enfant lit : on avance quand il a parlé, ou quand il touche « J'ai lu ».
@@ -353,28 +369,30 @@ function creerLecteur(j, zone, montrer) {
   // Dans l'histoire (suite), le conteur enchaîne avec le mot lu : ni « bravo » ni « compare », le récit continue.
   return async (mot, aide, g = {}) => {
     groupe = g;
+    const morceaux = [...(g.art ? [g.art] : []), ...MOTS[mot].syl.map(sylTexte)];
     const conter = async () => { await montrer(mot); j.montrer(g.suite); await j.dire(g.suite, .9); };
     let syl = dessiner(mot, aide);
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
     if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
-    if (premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
-    if (syl.length > 1) for (const [i, s] of syl.entries()) {
+    const pas = etat.niveau === 1 && syl.length > 1; // au-delà, tout d'un coup
+    if (pas && premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
+    if (pas) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
       await aToi();
-      await j.dire(sylTexte(MOTS[mot].syl[i]), .7); // le modèle, pour se comparer
+      await j.dire(morceaux[i], .7); // le modèle, pour se comparer
     }
 
     if (reconnait) {
       syl.forEach(x => x.classList.remove('attente', 'active'));
-      await j.consigne(syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
+      await j.consigne(pas && tour++ === 0 ? (g.art ? 'toutEnsemble' : 'lireMot') : 'aToi');
       let r = await verifier(mot);
       if (r !== 'bon' && r !== 'panne') {
         await j.consigne('ensemble');
         syl = dessiner(mot, 'bloc');
         for (const [i, s] of syl.entries()) {
           syl.forEach((x, k) => x.classList.toggle('active', k === i));
-          await j.dire(sylTexte(MOTS[mot].syl[i]), .7);
+          await j.dire(morceaux[i], .7);
         }
         syl.forEach(x => x.classList.remove('active'));
         await j.consigne('relis');
@@ -787,7 +805,7 @@ function aEnregistrer(l) {
     e.paires?.forEach(p => p.forEach(x => s.add(x)));
     e.series?.forEach(p => p.forEach(x => s.add(x)));
     e.phrases?.forEach(([p]) => p.toLowerCase().replace('.', '').split(' ').forEach(m => s.add(m)));
-    e.pas?.forEach(p => { s.add(p.mot); MOTS[p.mot].syl.forEach(x => s.add(sylTexte(x))); });
+    e.pas?.forEach(p => { s.add(p.mot); if (p.art) s.add(p.art); MOTS[p.mot].syl.forEach(x => s.add(sylTexte(x))); });
     e.mots?.forEach(m => {
       const mot = Array.isArray(m) ? m[0] : m; s.add(mot);
       if (e.jeu === 'karaoke') MOTS[mot].syl.forEach(x => s.add(sylTexte(x)));
