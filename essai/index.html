@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Essai 2 : écoute intégrée</title>
+<title>Essai 3 : écoute intégrée</title>
 <style>
 @font-face { font-family: Andika; src: url(../polices/andika-latin-400-normal.woff2); font-weight: 400; }
 @font-face { font-family: Andika; src: url(../polices/andika-latin-700-normal.woff2); font-weight: 700; }
@@ -29,7 +29,7 @@ small { font-size: .85rem; }
 </style>
 </head>
 <body><main>
-<h1>Essai 2 : écoute plus sévère</h1>
+<h1>Essai 3 : mots inventés refusés</h1>
 <section id="accueil">
   <p>Un adulte tient l'iPad, l'enfant lit 12 mots. Pour chaque mot, le jeu dit ce qu'il a compris, puis tu dis si c'était bien lu.</p>
   <p>La voix reste sur l'appareil. Le premier lancement télécharge environ 48 Mo : utilise le Wi-Fi.</p><br>
@@ -62,6 +62,9 @@ function memeMot(entendu, mot) {
   MOTS[mot].reduce((n, x) => (coupures.add(n + x.length), n + x.length), 0);
   return e.some((_, i) => { let s = ''; for (let k = i; k < e.length; k++) { if (!coupures.has(s.length)) return false; s += e[k]; if (s === cible) return true; if (!cible.startsWith(s)) return false; } return false; });
 }
+// Mots inventés en déchiffrant (« mota » pour « moto ») : une syllabe change, écrite avec des mots que le moteur connaît
+const SUITES = { moto: 'mot tôt, ma tôt, mi tôt, mou tôt, mue tôt, mes tôt, me tôt, mot ta, mot tee, mot tout, mot tu, mot tes, mot te, mot ton', loulou: 'loup loup, la loup, lit loup, lot loup, lu loup, les loup, le loup, loup la, loup lit, loup lot, loup lu, loup les, loup le', bijou: 'bi joue, bas joue, beau joue, bout joue, bu joue, bé joue, bi jas, bi gi, bi jo, bi jus, bi je, bi g', doudou: 'doux doux, da doux, dis doux, dos doux, du doux, dé doux, de doux, doux da, doux dis, doux dos, doux du, doux dé, doux de', caribou: 'cas riz bout, co riz bout, qui riz bout, coup riz bout, cul riz bout, cas rat bout, cas rot bout, cas roux bout, cas rue bout, cas ré bout, cas riz bas, cas riz bi, cas riz beau, cas riz bu, cas riz bé', voiture: 'va turent, vie turent, vos turent, vous turent, vue turent, voix ta, voix tee, voix tôt, voix tout, voix tu, voix te, voix tard, voix tour', vache: 'riche, fiche, poche, bouche' };
+const grammaire = mot => [...new Set([mot, ...PIEGES[mot].split(' '), ...(SUITES[mot] || '').split(', ').filter(Boolean), ...LISTE]), '[unk]'];
 const notes = []; let ctx, modele, charge = 0, surAudio = null;
 addEventListener('error', e => { $('#info').textContent = 'Erreur : ' + e.message; });
 
@@ -90,7 +93,7 @@ async function preparer() {
 // Écoute un mot : s'arrête dès qu'il est reconnu, 1,8 s après une autre réponse, ou après 10 s de silence.
 function ecouter(mot) {
   return new Promise(res => {
-    const r = new modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify([...new Set([mot, ...PIEGES[mot].split(' '), ...LISTE]), '[unk]'])), debut = performance.now(); r.setWords(true);
+    const r = new modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot))), debut = performance.now(); r.setWords(true);
     const textes = [], conf = []; let finVoix = 0, fini = false, partiel = '', fort = 0;
     const finir = v => { if (fini) return; fini = true; const sur = conf.length ? Math.min(...conf) : 0; if ((v === 'non' && sur < .7) || (v === 'oui' && sur < .6)) v = 'doute'; /* hésitation : ni bravo, ni faute */ clearInterval(h); surAudio = null; $('#niveau i').style.width = 0; r.remove(); res({ verdict: v, entendu: textes.join(' ') || partiel, conf: conf.length ? Math.min(...conf) : 0, delai: finVoix ? Math.round(performance.now() - finVoix) : 0 }); };
     r.on('partialresult', e => { partiel = e.result.partial; });
@@ -117,7 +120,7 @@ async function jouer() {
     if (avis === 'passe') i--; else notes.push({ mot, ...r, avis });
   }
   const n = (a, v) => notes.filter(x => x.avis === a && (x.verdict === 'oui') === v).length, d = notes.map(x => x.delai).filter(Boolean).sort((a, b) => a - b);
-  $('#bilan').textContent = `Essai 2\nBien lus : ${n('juste', true)} reconnus, ${n('juste', false)} refusés à tort\nMal lus : ${n('faux', false)} refusés, ${n('faux', true)} acceptés à tort\nPréparation : ${charge} ms ; réponse : ${d[d.length >> 1] || 0} ms\n\n` + notes.map(x => `${x.mot} : ${x.avis === 'juste' ? 'bien lu' : 'mal lu'}, jeu : ${x.verdict} « ${x.entendu} » ${x.conf.toFixed(2)}${x.essais > 1 ? ' (2 essais)' : ''}`).join('\n');
+  $('#bilan').textContent = `Essai 3\nBien lus : ${n('juste', true)} reconnus, ${n('juste', false)} refusés à tort\nMal lus : ${n('faux', false)} refusés, ${n('faux', true)} acceptés à tort\nPréparation : ${charge} ms ; réponse : ${d[d.length >> 1] || 0} ms\n\n` + notes.map(x => `${x.mot} : ${x.avis === 'juste' ? 'bien lu' : 'mal lu'}, jeu : ${x.verdict} « ${x.entendu} » ${x.conf.toFixed(2)}${x.essais > 1 ? ' (2 essais)' : ''}`).join('\n');
   $('#jeu').hidden = true; $('#fin').hidden = false;
 }
 $('#go').onclick = async () => { $('#go').disabled = true; try { await preparer(); await jouer(); } catch (e) { $('#info').textContent = 'Ça ne marche pas ici : ' + (e.message || e.name || e); $('#go').disabled = false; } };
