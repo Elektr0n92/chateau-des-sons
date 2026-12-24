@@ -358,9 +358,8 @@ function creerLecteur(j, zone, montrer) {
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
     if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
-    const direct = g.suite && reconnait; // le groupe d'un seul élan ; les syllabes reviennent si elle bute
-    if (!direct && premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
-    if (!direct && syl.length > 1) for (const [i, s] of syl.entries()) {
+    if (premier && syl.length > 1) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
+    if (syl.length > 1) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
       await aToi();
       await j.dire(sylTexte(MOTS[mot].syl[i]), .7); // le modèle, pour se comparer
@@ -368,7 +367,7 @@ function creerLecteur(j, zone, montrer) {
 
     if (reconnait) {
       syl.forEach(x => x.classList.remove('attente', 'active'));
-      await j.consigne(!direct && syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
+      await j.consigne(syl.length > 1 && tour++ === 0 ? 'lireMot' : 'aToi');
       let r = await verifier(mot);
       if (r !== 'bon' && r !== 'panne') {
         await j.consigne('ensemble');
