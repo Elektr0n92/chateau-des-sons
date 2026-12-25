@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 14; // le même numéro que dans sw.js
+const VERSION = 15; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -169,8 +169,9 @@ const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g
   .replace(/(.)[stxpdz]+$/, '$1').replace(/(..)e$/, '$1');
 const sansAccent = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const sonDe = t => sansAccent(t).split(/[^a-z[\]]+/).filter(Boolean).map(sonner).join('');
+// « un ch'val », comme on le dit à l'oral, est écrit « un che val ».
 // Ce que le moteur écrit pour une syllabe dite seule, mesuré sur des lectures découpées : { mot: { entendu: [de la syllabe, à la syllabe] } }
-const PAREILS = { voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
+const PAREILS = { voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0], che: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
 // Plus bref que cela, ce n'est que la première syllabe : « mo » seul était pris pour « moto ».
 // Un mot dit vite peut être aussi bref : on le croit si le moteur est sûr de lui.
 const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
