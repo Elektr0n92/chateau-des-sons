@@ -12,9 +12,17 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 13; // le même numéro que dans sw.js
+const VERSION = 14; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
+}
+
+// Les derniers mots écoutés, montrés aux parents : dit pourquoi un mot bien lu a été refusé. Du texte seulement, jamais la voix.
+const VERDICTS = { bon: 'accepté', autre: 'refusé', doute: 'à redire', rien: 'rien entendu', panne: 'panne' };
+const ecoutes = () => { try { return JSON.parse(localStorage.ecoutes || '[]'); } catch { return []; } };
+function retenir(mot, verdict, entendus) {
+  const quoi = entendus.map(e => `${e.mot === '[unk]' ? '?' : e.mot} ${Math.round(e.sur * 100)} %`).join(', ');
+  try { localStorage.ecoutes = JSON.stringify([...ecoutes(), [mot, VERDICTS[verdict], quoi]].slice(-12)); } catch { /* stockage indisponible */ }
 }
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
@@ -164,7 +172,8 @@ const sonDe = t => sansAccent(t).split(/[^a-z[\]]+/).filter(Boolean).map(sonner)
 // Ce que le moteur écrit pour une syllabe dite seule, mesuré sur des lectures découpées : { mot: { entendu: [de la syllabe, à la syllabe] } }
 const PAREILS = { voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
 // Plus bref que cela, ce n'est que la première syllabe : « mo » seul était pris pour « moto ».
-const DUREE_MIN = { moto: .5, loulou: .5, doudou: .5 };
+// Un mot dit vite peut être aussi bref : on le croit si le moteur est sûr de lui.
+const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
 // Suit les syllabes dans ce qui a été entendu, même dites lentement, une par une, ou reprises (« lou… lou », « mo… moto »).
 // entendus : [{ mot, sur, duree, lie : enchaîné au mot d'avant, « une moto » }]. Renvoie { fini : tout le mot est lu, debut : c'est juste jusqu'ici, sur : confiance moyenne }.
 function suivre(entendus, mot) {
@@ -173,7 +182,7 @@ function suivre(entendus, mot) {
     const t = entendus.slice(k, k + l).map(e => e.mot).join(' '), r = [], pareil = PAREILS[mot]?.[t];
     if (pareil) r.push(pareil);
     if (l === 1) for (let i = 0; i < n; i++) for (let j = i; j < n; j++) if ([sonDe(t), sonDe(t).replace(/^([^aeiouy]+)e$/, '$1')].includes(syl.slice(i, j + 1).join('')))
-      r.push(!entendus[k].lie && n > 1 && j - i === n - 1 && entendus[k].duree < (DUREE_MIN[mot] || 0) ? [0, 0] : [i, j]);
+      r.push(!entendus[k].lie && n > 1 && j - i === n - 1 && entendus[k].duree < (DUREE_MIN[mot] || 0) && entendus[k].sur < SUR_MIN ? [0, 0] : [i, j]);
     return r;
   };
   const res = { fini: false, debut: false, sur: 0 };
@@ -841,7 +850,8 @@ async function parents() {
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
     <section><h2>Vérifier les mots lus</h2>${prete ? `<label><input type="checkbox" id="ecoute" ${etat.ecoute ? 'checked' : ''}> Écouter le mot entier et vérifier</label>
       <p>Le jeu ne félicite que s'il reconnaît le mot. Tout se passe sur l'appareil : sa voix n'est ni enregistrée ni envoyée. Il peut se tromper, surtout sur un mot bien lu qu'il n'a pas compris : reste son vrai juge.</p>
-      <p><button class="petit" id="essai">Essayer : dis « bijou »</button> <button class="petit" id="oublier">Désinstaller l'écoute</button> <span id="resultat" role="status"></span></p>`
+      <p><button class="petit" id="essai">Essayer : dis « bijou »</button> <button class="petit" id="oublier">Désinstaller l'écoute</button> <span id="resultat" role="status"></span></p>
+      ${ecoutes().length ? `<details><summary>Les derniers mots écoutés</summary>${ecoutes().reverse().map(([m, v, q]) => `<p><b>${m}</b> : ${v}${q ? ` (entendu : ${q})` : ''}</p>`).join('')}</details>` : ''}`
       : `<p>Le jeu peut écouter le mot entier et vérifier qu'il est bien lu. L'écoute s'installe une seule fois (${Ecoute.poids} Mo, en Wi-Fi), puis marche sans Internet. Sa voix reste sur l'appareil.</p>
       <p><button class="petit" id="installer">Installer l'écoute</button> <span id="resultat" role="status"></span></p>`}</section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour les consonnes, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>

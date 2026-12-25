@@ -4,10 +4,11 @@
 // chaque mot reçoit donc ses propres pièges, sinon « pire » ou « mota » passeraient pour « poire » et « moto ».
 
 // Vrais mots proches : mêmes consonnes, autre voyelle, comme quand on déchiffre mal.
+// Sans « lolo » ni « dodo » : le moteur les écrit pour des « loulou » et « doudou » bien lus.
 const PIEGES = {
   lama: 'limer limon lame', moto: 'métaux météo mater matou mouton photo manteau monter mettez', ami: 'mamie amas ému mis émis',
-  mou: 'mais me ma moi mot mieux mue mis', loulou: 'lilas lala lulu lolo', bijou: 'bougie bouger beige bisou bocaux',
-  doudou: 'dodo dada dédé dodu toutou', coucou: 'coco caca cocu kiki cocotte', caribou: 'carreau crabe carabine calibre corbeau',
+  mou: 'mais me ma moi mot mieux mue mis', loulou: 'lilas lala lulu', bijou: 'bougie bouger beige bisou bocaux',
+  doudou: 'dada dédé dodu toutou', coucou: 'coco caca cocu kiki cocotte', caribou: 'carreau crabe carabine calibre corbeau',
   chou: 'chaud chat chez chut choix chien joue', chat: 'chou chaud chez choix chut chien cas', vache: 'va hache lâche vague biche riche fiche poche bouche',
   mouche: 'moche mâche mèche miches bouche louche', cheval: 'chevaux cheveux avale chevelu', bouche: 'biche bâche bûche boche bêche mouche',
   douche: 'dèche doute douze mouche bouche louche', roi: 'rat rue riz rot raie roue rond loi', moi: 'ma mais mot mou me mis mue loi',
@@ -20,7 +21,7 @@ const INVENTES = {
   lama: [['la', 'mas'], ['lit lot loup lu les le', 'mis mot mou mue mes me']],
   moto: [['mot', 'tôt'], ['ma mi mou mue mes me', 'ta tee tout tu tes te ton']],
   ami: [['a', 'mis'], ['oh ou eu et', 'mas mot mou mue mes me']],
-  loulou: [['loup', 'loup'], ['la lit lot lu les le', 'la lit lot lu les le']],
+  loulou: [['loup', 'loup'], ['la lit lu les', 'la lit lot lu les']],
   bijou: [['bi', 'joue'], ['bas beau bout bu bé', 'jas gi jo jus je g']],
   doudou: [['doux', 'doux'], ['da dis dos du dé de', 'da dis dos du dé de']],
   coucou: [['coup', 'coup'], ['cas qui co cul que', 'cas qui co cul que']],
@@ -42,10 +43,15 @@ const COMMUNS = 'lama moto ami mou loulou bijou doudou coucou caribou chou chat 
 // art : petit mot lu devant (« des étoiles »). Les pièges le reçoivent aussi, sinon il ferait pencher vers le bon mot.
 function grammaire(mot, art = '') {
   const [justes, autres] = INVENTES[mot] || [[], []];
+  // « loup loup » se prononce comme « loulou » : proposer les deux partage la confiance du moteur.
+  const entier = mot === 'loulou' ? justes : [justes.join(' ')];
   const suites = autres.flatMap((l, i) => l.split(' ').map(x => justes.map((s, k) => (k === i ? x : s)).join(' ')));
-  const proches = [mot, ...PIEGES[mot].split(' '), justes.join(' '), ...(mot === 'voiture' ? ['voix tu re', 'voix ti re', 'va tu re'] : []), ...suites].filter(Boolean);
+  const proches = [mot, ...PIEGES[mot].split(' '), ...entier, ...(mot === 'voiture' ? ['voix tu re', 'voix ti re', 'va tu re'] : []), ...suites].filter(Boolean);
   return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...COMMUNS.split(' ')])].concat('[unk]');
 }
+
+// « lou » étiré est parfois écrit « loulou » : s'il est bref, on attend un instant que rien ne vienne le contredire (« lou… la »).
+const A_CONFIRMER = { loulou: .5 }, CONTREDIT = .9;
 
 const Ecoute = {
   modele: null, preparation: null, poids: 48,
@@ -94,7 +100,7 @@ const Ecoute = {
   // S'arrête dès que le mot est complet, 2,5 s après une autre réponse, ou après 10 s de silence.
   ecouter(mot, ctx, flux, surNiveau = () => {}, art = '') {
     return new Promise(res => {
-      let r, source, relais, horloge, fini = false, finVoix = 0, fort = 0;
+      let r, source, relais, horloge, fini = false, finVoix = 0, fort = 0, reserve = 0;
       const entendus = [], debut = performance.now();
       let lu = { fini: false, debut: false, sur: 0 };
       const finir = v => {
@@ -103,6 +109,7 @@ const Ecoute = {
         try { source?.disconnect(); relais?.disconnect(); r?.remove(); } catch { /* déjà arrêté */ }
         // Hésitation du moteur, ou mot juste mais inachevé : ni bravo, ni faute.
         if (v === 'autre' && (lu.fini || lu.debut || !entendus.length || Math.min(...entendus.map(e => e.sur)) < .7)) v = 'doute';
+        retenir(mot, v, entendus);
         res({ verdict: v, entendu: entendus.map(e => e.mot).join(' ').replaceAll('[unk]', '?') });
       };
       this.arret = () => finir('rien');
@@ -110,10 +117,17 @@ const Ecoute = {
         r = new this.modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot, art))); r.setWords(true);
         r.on('result', e => {
           if (fini || !e.result.text) return;
+          const n = entendus.length;
           entendus.push(...(e.result.result || []).map((m, i, l) => ({ mot: m.word, sur: m.conf, duree: m.end - m.start, lie: !!i && m.start - l[i - 1].end < .1 })));
           lu = suivre(entendus, mot);
+          if (reserve && !lu.fini) {
+            if (entendus.slice(n).every(x => x.sur < CONTREDIT)) return finir('bon');
+            reserve = 0;
+          }
           // Une syllabe seule est plus dure à reconnaître qu'un mot : la moyenne peut être plus basse s'il y a plusieurs morceaux.
-          if (lu.fini && lu.sur >= (entendus.length > 1 ? .4 : .55)) finir('bon');
+          if (lu.fini && lu.sur >= (entendus.length > 1 ? .4 : .55)) {
+            if (entendus.length === 1 && entendus[0].duree < (A_CONFIRMER[mot] || 0)) reserve = performance.now(); else finir('bon');
+          }
           else if (art && entendus.at(-1)?.mot === art) lu.debut = true; // « une… », le mot arrive
         });
         relais = ctx.createScriptProcessor(4096, 1, 1); // ancien, mais accepté par tous les iPad
@@ -128,6 +142,7 @@ const Ecoute = {
       } catch (e) { console.warn('Écoute en panne :', e); return finir('panne'); }
       horloge = setInterval(() => {
         const t = performance.now();
+        if (reserve) { if (t - Math.max(reserve, finVoix) > 1200 || t - reserve > 5000) finir('bon'); return; }
         if (entendus.length && t - finVoix > (lu.debut && !lu.fini ? 6000 : 2500)) finir('autre');
         else if (!entendus.length && fort > 1 && t - finVoix > 4500) finir('autre');
         else if (t - debut > 30000 || (!fort && t - debut > 10000)) finir(entendus.length || fort > 1 ? 'autre' : 'rien');
