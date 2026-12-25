@@ -48,7 +48,7 @@ h1, h2, p { margin: 0; }
 .pied .parole { align-self: center; background: var(--neige); border-radius: 20px; padding: 12px 18px; min-height: 52px; }
 .pied .actions { margin-left: auto; align-self: center; display: flex; gap: 12px; }
 .gros { background: var(--action); color: #fff; border-radius: 20px; min-height: 64px; padding: 10px 24px; box-shadow: 0 5px 0 #08565a; font-size: 1.2rem; }
-.gros.rond { width: 68px; padding: 14px; }
+.gros.rond { width: 68px; padding: 14px; background: var(--action); box-shadow: 0 5px 0 #08565a; }
 .ecoute-active { background: var(--son); box-shadow: 0 0 0 10px #c8195f44; }
 .gros svg { width: 100%; height: 100%; display: block; }
 @media (max-width: 480px) { .pied .guide { width: 58px; height: 70px; } .pied { gap: 8px; } .pied .parole { padding: 8px 12px; font-size: 1rem; } .gros { padding: 10px 14px; font-size: 1.05rem; } }
@@ -90,6 +90,42 @@ h1, h2, p { margin: 0; }
 .choix button.bon { background: var(--lumiere); }
 .choix button.passe { opacity: .35; }
 
+/* ---------- Les lettres ---------- */
+.vignette { width: 1em; height: 1em; display: inline-block; vertical-align: -.12em; overflow: visible; }
+.modele { font-weight: 700; font-size: min(18vw, 18vh, 7rem); line-height: 1.1; color: var(--son); background: var(--neige); border-radius: .25em; padding: 0 .35em .08em; }
+.carte-lettre { display: flex; flex-wrap: wrap; gap: 3vmin; justify-content: center; align-items: center; }
+.grande-lettre, .mot-image { background: var(--neige); border-radius: 32px; box-shadow: 0 7px 0 var(--ombre); padding: .1em .3em; }
+.grande-lettre { color: var(--son); font-size: min(26vw, 30vh, 12rem); line-height: 1.15; display: flex; gap: .25em; align-items: baseline; }
+.grande-lettre i { font-style: normal; font-size: .5em; color: #8d86a8; }
+.pousse-lettre { animation: pop .45s ease-out; }
+.mot-image { font-size: min(22vw, 22vh, 9rem); line-height: 1.1; display: flex; flex-direction: column; align-items: center; padding: .12em .25em; animation: pop .4s ease-out; }
+.mot-image[hidden] { display: none; }
+.mot-image span { font-size: .34em; font-weight: 700; }
+.mot-image em, .arcs em { font-style: normal; color: var(--son); }
+.ardoise { height: min(58vh, 92vw); aspect-ratio: 100 / 120; background: var(--neige); border-radius: 28px; box-shadow: 0 7px 0 var(--ombre); touch-action: none; cursor: pointer; }
+.ardoise path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ardoise .ligne-b { stroke: #cfc6ec; stroke-width: .8; stroke-dasharray: 3 3; }
+.ardoise .creux { stroke: #e4def3; stroke-width: 14; }
+.ardoise .encre { stroke: var(--son); stroke-width: 10; }
+.ardoise.finie { animation: pop .4s ease-out; }
+.ardoise .depart { fill: var(--action); animation: appelle-trait 1s ease-in-out infinite alternate; }
+.ardoise .fleche { fill: #fff; stroke: none; }
+@keyframes appelle-trait { to { r: 8.500px; } }
+.grille { display: grid; grid-template-columns: repeat(3, min(24vw, 17vh, 140px)); gap: min(2.500vw, 2vh, 16px); }
+.grille button { aspect-ratio: 1; padding: 0; background: var(--neige); border-radius: 22px; box-shadow: 0 5px 0 var(--ombre); font-size: min(14vw, 10vh, 4.800rem); line-height: 1; color: var(--encre); opacity: 1; }
+.grille button.bon, .arcs button.bon, .lettres-conte button.bon { background: var(--lumiere); }
+.choix button.nomme, .arcs button.nomme { animation: nomme .9s ease-in-out; }
+@keyframes nomme { 40% { transform: scale(1.1); background: #fff0b8; } }
+.ou-est { display: flex; align-items: center; gap: 5vmin; }
+.arcs { display: flex; justify-content: center; gap: min(2vw, 14px); }
+.arcs button { min-width: min(27vw, 190px); height: min(22vh, 150px); padding: 0 .3em; background: var(--neige); border-radius: 26px 26px 60px 60px; box-shadow: 0 6px 0 var(--ombre); font-weight: 700; font-size: min(11vw, 11vh, 4.500rem); line-height: 1; }
+.arcs button span { opacity: 0; }
+.arcs button.ouverte span { opacity: 1; animation: pop .35s ease-out; }
+.lettres-conte { display: flex; gap: min(4vw, 28px); }
+.lettres-conte button { width: min(22vw, 14vh, 110px); aspect-ratio: 1; padding: 0; border-radius: 24px; background: #f1eef9; box-shadow: 0 5px 0 var(--ombre); font-weight: 700; font-size: min(13vw, 9vh, 4rem); line-height: 1; color: var(--encre); }
+.lettres-conte button:disabled { opacity: .35; }
+@media (max-height: 460px) { .carte-lettre { flex-wrap: nowrap; } .ardoise { height: 66vh; } .plateau:has(.grille) { flex-direction: row; gap: 6vw; } .grille { grid-template-columns: repeat(3, 18vh); } .grille button { font-size: 12vh; } }
+
 /* ---------- Récompense ---------- */
 .recompense { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
 .recompense .heroine { height: 42vh; }
@@ -113,6 +149,7 @@ h1, h2, p { margin: 0; }
 
 /* ---------- Version 4 : décors, royaumes, malle, phrases ---------- */
 .chateau { --mur1: #8f7fc4; --mur2: #a798d8; --mur3: #bbaee4; --toit1: #c8195f; --toit2: #e2557f; }
+.chateau.l-m { --mur1: #b98a78; --mur2: #d0a593; --mur3: #e4c0b0; --toit1: #1f6f74; --toit2: #3d979b; }
 .chateau.l-ch { --mur1: #5f9a9b; --mur2: #7db3b0; --mur3: #9bcac4; --toit1: #b4531f; --toit2: #dd7a3a; }
 .chateau.l-oi { --mur1: #c99a4e; --mur2: #ddb468; --mur3: #edcb88; --toit1: #35549c; --toit2: #5577c4; }
 .fenetre { fill: #5a4d8a; }
@@ -168,6 +205,8 @@ h1, h2, p { margin: 0; }
 .decor::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#1d1b4b, #5b4a94 75%); opacity: 0; transition: opacity 1.500s; }
 .decor.nuit::before { opacity: 1; }
 .sol { position: absolute; inset: 0; transition: filter 1.500s; background: radial-gradient(90% 46% at 25% 104%, #fffdf8 99%, #0000), radial-gradient(90% 52% at 85% 106%, #e3ebf7 99%, #0000); }
+.jardin .sol { background: radial-gradient(90% 44% at 30% 104%, #a4d47c 99%, #0000), radial-gradient(80% 54% at 88% 106%, #7fbf66 99%, #0000); }
+.vallee .sol { background: radial-gradient(90% 40% at 50% 106%, #bcd680 99%, #0000), radial-gradient(60% 72% at 8% 108%, #93b768 99%, #0000), radial-gradient(60% 78% at 94% 108%, #7da75a 99%, #0000); }
 .prairie .sol { background: radial-gradient(90% 46% at 25% 104%, #8ec96a 99%, #0000), radial-gradient(90% 54% at 85% 106%, #6fb35a 99%, #0000); }
 .rivage .sol { background: radial-gradient(70% 34% at 22% 104%, #f2d79b 99%, #0000), radial-gradient(60% 26% at 70% 106%, #ecca85 99%, #0000), linear-gradient(#0000 56%, #3f9fc4 56%, #2b7fa8); }
 .nuit .sol { filter: brightness(.68) saturate(.85); }
@@ -395,3 +434,64 @@ h1, h2, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .accueil *, .accueil *::before { animation: none !important; } }
 .secours { overflow-y: auto; gap: 12px; justify-content: safe center; }
 .secours small, .version { font-size: .85rem; line-height: 1.35; opacity: .75; text-align: center; margin-top: 12px; }
+
+/* ---------- Le ciel des lettres ---------- */
+.voute { scroll-snap-type: x mandatory; background: #2a2462; }
+.page-ciel { position: relative; flex: none; width: 100vw; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: linear-gradient(var(--n1), var(--n2) 42%, var(--n3) 66%); }
+.page-ciel:not(.vue) > * { display: none; }
+.poussiere { position: absolute; inset: 0 0 36%; opacity: .8; background-image: radial-gradient(circle, #fff 1.200px, #0000 1.800px), radial-gradient(circle, #ffe9a8 1.500px, #0000 2.200px), radial-gradient(circle, #cfd8ff 1px, #0000 1.600px); background-size: 97px 83px, 171px 139px, 61px 71px; background-position: 12px 20px, 60px 44px, 30px 8px; }
+.etoiles { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 62px); bottom: 37%; width: min(100vw, 92vh); transform: translateX(-50%); --e: min(22vw, 15.500vh, 150px); z-index: 2; }
+.figure { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.figure path { fill: #ffd35c00; stroke: #ffffff30; stroke-width: 2.500; vector-effect: non-scaling-stroke; stroke-dasharray: .012 .018; stroke-linejoin: round; stroke-linecap: round; }
+.dessinee .figure path { stroke: #ffe9a8; stroke-width: 6; stroke-dasharray: 1 0; fill: #ffd35c3d; }
+.se-dessine .figure path { animation: trace-figure 2.200s ease-in-out both; }
+@keyframes trace-figure { from { stroke-dasharray: 0 1; fill: #ffd35c00; } 80% { stroke-dasharray: 1 0; fill: #ffd35c00; } to { stroke-dasharray: 1 0; } }
+.lettre-ciel { position: absolute; width: var(--e); height: var(--e); margin: calc(var(--e) / -2); padding: 0; background: none; touch-action: none; }
+.lettre-ciel svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.lettre-ciel .branches { fill: #a9a7cf; stroke: #8a88b8; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; }
+.lettre-ciel text { font: 700 48px Andika, sans-serif; fill: #4a4580; }
+.lettre-ciel .zzz { font-size: 22px; fill: #fff; opacity: .8; }
+.lettre-ciel.e1 .branches { fill: #cfcdf0; stroke: #a5a2d8; }
+.lettre-ciel.e2 .branches { fill: #fff0b8; stroke: #e6c765; }
+.lettre-ciel.e3 .branches { fill: #ffd35c; stroke: #f0a92e; }
+.lettre-ciel.e3 { cursor: grab; background: radial-gradient(#ffe9a88c 40%, #ffe9a800 70%); }
+/* Au repos, seule la lettre à réveiller bouge : comme dans les royaumes, un iPhone ne doit rien redessiner sans raison. Les autres s'animent au toucher. */
+.lettre-ciel.voyelle.e2 text, .lettre-ciel.voyelle.e3 text { fill: var(--son); }
+.lettre-ciel.consonne.e2 text, .lettre-ciel.consonne.e3 text { fill: #1d4f9c; }
+.lettre-ciel.loin { opacity: .45; }
+.lettre-ciel.ici::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(#fff8d8, #ffd35c88 50%, #0000 71%); animation: appelle-c 1.200s ease-in-out infinite alternate; will-change: transform; }
+.lettre-ciel.ici svg { position: relative; }
+@keyframes appelle-c { from { transform: scale(.86); opacity: .6; } to { transform: scale(1.160); } }
+.lettre-ciel.tiree { z-index: 9; cursor: grabbing; }
+.lettre-ciel.chante svg { animation: chante .8s ease-in-out; }
+@keyframes chante { 25% { transform: scale(1.250) rotate(-8deg); } 60% { transform: scale(1.200) rotate(8deg); } }
+.lettre-ciel.eclot svg { animation: eclot 1s cubic-bezier(.3, 1.500, .5, 1); }
+@keyframes eclot { from { transform: scale(.3) rotate(-200deg); } 60% { transform: scale(1.350); } }
+.notes { position: absolute; z-index: 8; pointer-events: none; font-style: normal; color: #fff; font-size: calc(var(--e) * .3); }
+.notes b { position: absolute; animation: note 1.200s ease-out both; }
+.notes b:nth-child(1) { --x: -190%; } .notes b:nth-child(2) { --x: 0%; animation-delay: .1s; } .notes b:nth-child(3) { --x: 190%; animation-delay: .2s; }
+@keyframes note { from { transform: translate(-50%, -100%) scale(.4); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), -330%) scale(1.200); opacity: 0; } }
+.accord { position: absolute; z-index: 10; transform: translate(-50%, -50%); background: var(--neige); border-radius: .3em; padding: 0 .3em .06em; font-weight: 700; font-size: min(26vw, 17vh, 9rem); line-height: 1.15; color: #1d4f9c; box-shadow: 0 8px 0 var(--ombre), 0 0 40px #ffe9a8; pointer-events: none; animation: accord .5s cubic-bezier(.3, 1.500, .5, 1) both; }
+.accord em { font-style: normal; color: var(--son); }
+@keyframes accord { from { transform: translate(-50%, -50%) scale(.2); } }
+.rejouer { position: absolute; z-index: 9; width: 48px; height: 48px; padding: 12px 10px 12px 14px; border-radius: 50%; background: var(--action); color: #fff; margin: calc(var(--e) * .28) 0 0 calc(var(--e) * .22); box-shadow: 0 4px 0 #08565a; animation: pop .3s ease-out; }
+.rejouer svg { width: 100%; height: 100%; display: block; }
+.jardin-ciel { position: absolute; left: 0; right: 0; bottom: 0; height: 37%; z-index: 1; background: radial-gradient(75% 40% at 18% 22%, #5f9f78 98%, #0000), radial-gradient(80% 34% at 84% 22%, #6cab7c 98%, #0000), linear-gradient(#0000 20%, #7dbd7f 20%, #a3d584); }
+.ami-ciel { position: absolute; padding: 0; background: none; width: calc(min(100vw, 118vh) * var(--t) / 100); aspect-ratio: 1; transform: translateX(-50%); }
+.ami-ciel svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 95%; }
+.ami-ciel.bondit svg { animation: saute .6s; }
+.livre-ciel { left: 91%; top: 58%; width: 72px; height: 72px; z-index: 5; }
+.fleche-c { position: absolute; z-index: 3; top: 36%; width: 50px; height: 50px; padding: 13px 11px 13px 15px; opacity: .85; }
+.fleche-c.gauche { left: max(8px, env(safe-area-inset-left)); rotate: 180deg; }
+.fleche-c.droite { right: max(8px, env(safe-area-inset-right)); }
+.fleche-c[hidden] { display: none; }
+.accueil .haut button.rond { padding: 9px; } .accueil .haut #malle { padding: 6px 4px 0; }
+.vers-ciel.appel { animation: palpite-l 1.200s ease-in-out infinite; }
+@media (orientation: portrait) { .etoiles { bottom: 40%; } .livre-ciel { top: 65%; left: 89%; width: 62px; height: 62px; } .page-ciel .fleche-c { top: 50%; } }
+@media (max-height: 460px) { .etoiles { --e: 19vh; width: 100vh; bottom: 30%; } .jardin-ciel { height: 32%; } .livre-ciel { width: 56px; height: 56px; } }
+@media (max-width: 480px) { .accueil .haut { gap: 7px; } .accueil .haut h1 { font-size: 1.05rem; padding: 4px 10px; } .accueil .rond { width: 48px; height: 48px; } }
+.a-trou { margin: 0; font-weight: 700; font-size: min(16vw, 10vh, 5rem); line-height: 1.1; white-space: nowrap; }
+.a-trou b { display: inline-block; min-width: 1.1em; min-height: 1.05em; padding: 0 .1em; margin: 0 .06em; border: 4px dashed var(--ombre); border-radius: .25em; color: var(--son); vertical-align: bottom; text-align: center; }
+.a-trou b.plein { border-color: #0000; background: var(--lumiere); animation: pop .3s ease-out; }
+.conte .lecture:has(.a-trou) { flex-wrap: wrap; }
+@media (max-width: 440px) { .accueil .haut h1 { font-size: .88rem !important; padding: 4px 8px; } .accueil .discret { padding: 0 10px; min-width: 0; font-size: .85rem; } }

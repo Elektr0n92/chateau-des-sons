@@ -7,6 +7,7 @@
 // Sans « lolo » ni « dodo » : le moteur les écrit pour des « loulou » et « doudou » bien lus.
 const PIEGES = {
   lama: 'limer limon lame', moto: 'métaux météo mater matou mouton photo manteau monter mettez', ami: 'mamie amas ému mis émis',
+  rame: 'rime rhume lame âme arme rome rhum rare larme', salami: 'salle samedi salade sali tsunami solide',
   mou: 'mais me ma moi mot mieux mue mis', loulou: 'lilas lala lulu', bijou: 'bougie bouger beige bisou bocaux',
   doudou: 'dada dédé dodu toutou', coucou: 'coco caca cocu kiki cocotte', caribou: 'carreau crabe carabine calibre corbeau',
   chou: 'chaud chat chez chut choix chien joue', chat: 'chou chaud chez choix chut chien cas', vache: 'va hache lâche vague biche riche fiche poche bouche',
@@ -21,6 +22,8 @@ const INVENTES = {
   lama: [['la', 'mas'], ['lit lot loup lu les le', 'mis mot mou mue mes me']],
   moto: [['mot', 'tôt'], ['ma mi mou mue mes me', 'ta tee tout tu tes te ton']],
   ami: [['a', 'mis'], ['oh ou eu et', 'mas mot mou mue mes me']],
+  rame: [['rat', 'me'], ['riz rue roue ré la', 'mis mot ma le re']],
+  salami: [['sa', 'la', 'mis'], ['si sous su se saut', 'lit lot loup lu les le', 'mas mot mou mue mes me']],
   loulou: [['loup', 'loup'], ['la lit lu les', 'la lit lot lu les']],
   bijou: [['bi', 'joue'], ['bas beau bout bu bé', 'jas gi jo jus je g']],
   doudou: [['doux', 'doux'], ['da dis dos du dé de', 'da dis dos du dé de']],
@@ -38,7 +41,10 @@ const INVENTES = {
   voiture: [['voix', 'turent'], ['va vie vos vous vue', 'ta tee tôt tout tu te tard tour']],
 };
 // Autres mots du jeu et syllabes courantes, communs à toutes les écoutes.
-const COMMUNS = 'lama moto ami mou loulou bijou doudou coucou caribou chou chat vache mouche cheval bouche douche roi moi toi poire étoile voiture voile mouton boulot cochon cloche noisette la ma lou lot lu mu joue jus chie cou cas voix poids tu riz bi beau che va mot eau eu oh u o i a jo ju jeu ri ro hache patate maman papa';
+const COMMUNS = 'lama salami rame moto ami mou loulou bijou doudou coucou caribou chou chat vache mouche cheval bouche douche roi moi toi poire étoile voiture voile mouton boulot cochon cloche noisette la ma lou lot lu mu joue jus chie cou cas voix poids tu riz bi beau che va mot eau eu oh u o i a jo ju jeu ri ro hache patate maman papa';
+
+// Pièges en plusieurs morceaux, mesurés un par un.
+const COUPES = { voiture: ['voix tu re', 'voix ti re', 'va tu re'], salami: ['sol ami', 'sol la mis', 'sa mali', 'sa ma lit', 'cil ami'] };
 
 // art : petit mot lu devant (« des étoiles »). Les pièges le reçoivent aussi, sinon il ferait pencher vers le bon mot.
 function grammaire(mot, art = '') {
@@ -46,7 +52,7 @@ function grammaire(mot, art = '') {
   // « loup loup » se prononce comme « loulou » : proposer les deux partage la confiance du moteur.
   const entier = mot === 'loulou' ? justes : [justes.join(' ')];
   const suites = autres.flatMap((l, i) => l.split(' ').map(x => justes.map((s, k) => (k === i ? x : s)).join(' ')));
-  const proches = [mot, ...PIEGES[mot].split(' '), ...entier, ...(mot === 'voiture' ? ['voix tu re', 'voix ti re', 'va tu re'] : []), ...suites].filter(Boolean);
+  const proches = [mot, ...PIEGES[mot].split(' '), ...entier, ...(COUPES[mot] || []), ...suites].filter(Boolean);
   return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...COMMUNS.split(' ')])].concat('[unk]');
 }
 

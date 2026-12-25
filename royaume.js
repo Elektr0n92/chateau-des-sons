@@ -4,9 +4,23 @@
 
 // Dessins du décor (200 × 200, posés sur le bas du cadre).
 const DECORS = (() => {
+  const buisson = (x, y, t) => `<g transform="translate(${x} ${y}) scale(${t})"><path d="M-60 0q-22-34 12-48 6-34 44-28 34-10 42 24 36 10 20 52Z" fill="#5dad60"/><path d="M-20 0q60-10 58-52 36 10 20 52Z" fill="#4e9a52"/><g fill="#fffdf8"><circle cx="-32" cy="-24" r="6"/><circle cx="2" cy="-50" r="6"/><circle cx="26" cy="-20" r="6"/></g></g>`;
+  const champi = (x, y, t, c) => `<g transform="translate(${x} ${y}) scale(${t})"><path d="M-13 0q-2-26 0-44h26q2 18 0 44Z" fill="#fff1dc"/><path d="M-44-38Q-38-92 0-92t44 54q-44 14-88 0Z" fill="${c}"/><g fill="#fffdf8"><circle cx="-16" cy="-62" r="8"/><circle cx="14" cy="-72" r="7"/><circle cx="24" cy="-48" r="6"/></g></g>`;
   const sapin = (x, y, t) => `<g transform="translate(${x} ${y}) scale(${t})"><path d="M-6-14h12V0h-12Z" fill="#7a4a2a"/><path d="M0-150 34-92H18l28 42H26l30 38H-56l30-38h-20l28-42h-16Z" fill="#3b6f7d"/><path d="M0-150 34-92H18l28 42H26l30 38H0Z" fill="#2f5d6b"/><path d="m0-150 20 34q-20-10-40 0ZM18-92l16 24q-34-14-68 0l16-24q18 8 36 0Z" fill="#fffdf8"/></g>`;
   const fleur = (x, y, c) => `<g class="danse"><path d="M${x} ${y}v-46" stroke="#3f8a45" stroke-width="6"/><path d="M${x} ${y - 14}q18-4 22-20-20 0-22 20Z" fill="#4fa356"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="${x + 13 * Math.cos(a / 57.3)}" cy="${y - 54 + 13 * Math.sin(a / 57.3)}" r="10" fill="${c}"/>`).join('')}<circle cx="${x}" cy="${y - 54}" r="8" fill="#ffd35c"/></g>`;
   return {
+    buissons: buisson(100, 192, 1.35),
+    fontaine: '<ellipse cx="100" cy="186" rx="84" ry="12" fill="#2b2150" opacity=".14"/><path d="M18 150h164l-14 36H32Z" fill="#b9aede"/><path d="M128 150h54l-14 36h-40Z" fill="#a096cc"/><ellipse cx="100" cy="150" rx="82" ry="16" fill="#cfc6ec"/><ellipse cx="100" cy="150" rx="70" ry="11" fill="#6fc3e6"/><path d="M92 150V92h16v58Z" fill="#b9aede"/><ellipse cx="100" cy="92" rx="38" ry="10" fill="#cfc6ec"/><ellipse cx="100" cy="90" rx="29" ry="6" fill="#6fc3e6"/><path d="M100 88V40M100 44q-26-6-30 44M100 44q26-6 30 44M66 94q-16 14-16 52M134 94q16 14 16 52" fill="none" stroke="#bfe8f8" stroke-width="7" stroke-linecap="round"/>',
+    champignons: champi(70, 190, 1.15, '#d8322f') + champi(146, 194, .75, '#e07a2f'),
+    cabane: '<path d="M84 190q8-60-2-110h36q-10 50 2 110Z" fill="#8a5a3b"/><path d="M84 96 50 66M116 96l34-30" stroke="#8a5a3b" stroke-width="12" stroke-linecap="round"/><circle cx="46" cy="50" r="36" fill="#4e9a52"/><circle cx="154" cy="50" r="36" fill="#4e9a52"/><circle cx="100" cy="32" r="32" fill="#5dad60"/><path d="M58 60h84v52H58Z" fill="#dba066"/><path d="M58 78h84M58 95h84" stroke="#c98b52" stroke-width="3"/><path d="m46 64 54-40 54 40Z" fill="#c8195f"/><path d="M90 112V88a10 10 0 0 1 20 0v24Z" fill="#6b3b25"/><path d="M50 112h100v8H50Z" fill="#8a5a3b"/><path d="M126 120v70M142 120v70M126 134h16M126 150h16M126 166h16M126 182h16" stroke="#c98b52" stroke-width="5"/>',
+    nuages: '<path d="M36 140q-30 0-30-26t30-26q4-36 42-36 28 0 38 26 34-6 40 24 34 2 34 22t-30 16Z" fill="#fffdf8"/><path d="M36 140q-24 0-29-18 60 16 178-4-2 24-26 22Z" fill="#dfe5fa"/>',
+    collines: '<path d="M0 190q40-96 96-70 50-60 104 70Z" fill="#8fb867"/><path d="M96 120q50-60 104 70H60q10-50 36-70Z" fill="#7da75a"/><path d="M40 190q20-30 60-20t70 20Z" fill="#a5c47a"/>',
+    pont: '<ellipse cx="100" cy="176" rx="98" ry="18" fill="#6fc3e6"/><path d="M4 170q96-96 192 0h-26q-70-58-140 0Z" fill="#a89d92"/><path d="M4 150q96-96 192 0v20q-96-92-192 0Z" fill="#cdc2b4"/><path d="M40 130l6 16M70 112l4 18M100 104v18M130 112l-4 18M160 130l-6 16" stroke="#a89d92" stroke-width="4"/>',
+    ruche: '<path d="M92 190v-40h16v40Z" fill="#8a5a3b"/><path d="M40 146q0-26 14-40 0-26 20-38 6-24 26-24t26 24q20 12 20 38 14 14 14 40 0 12-14 12H54q-14 0-14-12Z" fill="#f7b92f"/><path d="M46 124h108M54 100h92M68 74h64" stroke="#d9992a" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="134" r="13" fill="#5b3b27"/>',
+    tente: '<path d="M100 40 14 186h172Z" fill="#e07a2f"/><path d="m100 40 86 146h-50Z" fill="#c2622a"/><path d="m100 78 32 108H68Z" fill="#5b3b27"/><path d="M100 78 68 186H50Z" fill="#fff1dc"/><path d="M100 40V14" stroke="#5b3b27" stroke-width="5"/><path d="m100 14 26 8-26 9Z" fill="#c8195f"/>',
+    feu: '<path d="m30 186 140-26M30 160l140 26" stroke="#7a4a2a" stroke-width="18" stroke-linecap="round"/><g class="danse"><path d="M100 30q50 50 44 96-4 40-44 40t-44-40q0-26 20-46 2 16 12 18 0-38 12-68Z" fill="#f08a2c"/><path d="M102 86q26 26 22 50-4 26-24 26t-24-26q0-16 12-28 4 8 8 8 0-16 6-30Z" fill="#ffd35c"/></g>',
+    fanions: '<path d="M14 190V60M186 190V60" stroke="#8a5a3b" stroke-width="8" stroke-linecap="round"/><path d="M14 66q86 60 172 0" fill="none" stroke="#5b3b27" stroke-width="4"/><g class="danse"><path d="m30 76 26 14-20 22Z" fill="#c8195f"/><path d="m64 92 28 4-16 26Z" fill="#ffd35c"/><path d="m104 97 28-4-10 28Z" fill="#0f7c80"/><path d="m142 90 26-14-4 30Z" fill="#6a4fc4"/></g>',
+    ballon: '<path d="M70 130 84 160M130 130l-14 30" stroke="#8a5a3b" stroke-width="4"/><path d="M100 6q66 0 66 62 0 40-44 66H78Q34 108 34 68 34 6 100 6Z" fill="#c8195f"/><path d="M100 6q-34 14-34 62 0 40 18 66H78Q34 108 34 68 34 6 100 6ZM100 6q34 14 34 62 0 40-18 66h6q44-26 44-66 0-62-66-62Z" fill="#6a4fc4"/><path d="M100 6q14 20 14 62t-10 66h-8q-10-24-10-66t14-62Z" fill="#ffd35c"/><path d="M80 158h40l-4 32H84Z" fill="#dba066"/><path d="M80 168h40" stroke="#b07a45" stroke-width="4"/>',
     sapins: sapin(100, 192, 1.2),
     bonhomme: '<ellipse cx="100" cy="190" rx="62" ry="8" fill="#2b2150" opacity=".14"/><circle cx="100" cy="146" r="46" fill="#fffdf8"/><path d="M146 146a46 46 0 0 1-78 33q50 6 68-61 10 12 10 28Z" fill="#dfe5fa"/><g class="tete-d"><circle cx="100" cy="78" r="32" fill="#fffdf8"/><circle cx="89" cy="72" r="4.500" fill="#2b2150"/><circle cx="111" cy="72" r="4.500" fill="#2b2150"/><path d="m100 78 34 7-34 5Z" fill="#f08a2c"/><path d="M88 94q12 9 24 0" fill="none" stroke="#2b2150" stroke-width="3" stroke-linecap="round"/><path d="M76 50h48v-30H76ZM64 50h72v8H64Z" fill="#2b2150"/><path d="M76 40h48v8H76Z" fill="#c8195f"/></g><path d="M72 104q28 16 56 0l2 11q-30 16-60 0ZM116 112l18 32-14 4-12-32Z" fill="#c8195f"/><path d="m56 138-32-26M144 138l32-26M34 120l-14 2M166 120l14 2" stroke="#7a4a2a" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="136" r="5" fill="#2b2150"/><circle cx="100" cy="158" r="5" fill="#2b2150"/>',
     maison: '<path d="M34 100h132v90H34Z" fill="#b9714a"/><path d="M34 118h132M34 138h132M34 158h132" stroke="#9a5a38" stroke-width="4"/><path d="M130 30h20v44h-20Z" fill="#8d86a8"/><path class="vapeur" d="M140 22q-12-10 0-18t0-16" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/><path d="m16 106 84-78 84 78Z" fill="#fffdf8"/><path d="m100 28 84 78h-34L88 40Z" fill="#dfe5fa"/><path d="M84 190v-46a16 16 0 0 1 32 0v46Z" fill="#6b3b25"/><g fill="#ffd35c" stroke="#fffdf8" stroke-width="4"><path d="M46 126h26v26H46ZM128 126h26v26h-26Z"/></g>',
@@ -32,6 +46,15 @@ const DECORS = (() => {
 // objets : un par étape avant l'histoire, dans l'ordre. places : [x %, y % du bas de l'objet, taille en millièmes de royaume].
 // amis : où vivent les personnages de l'histoire. fond : sans places, l'objet remplit le fond du royaume.
 const ROYAUMES = [
+  { nom: 'La vallée', sol: '#c8dd8c', loin: '#a5c47a', ciel: '#f6cfae', objets: [
+    ['collines', 'Des collines !', [[20, 42, 330], [74, 42, 380]]],
+    ['pont', 'Un petit pont !', [[88, 80, 200]]],
+    ['ruche', 'Une ruche !', [[7, 62, 100]]],
+    ['tente', 'Une tente !', [[70, 53, 150]]],
+    ['feu', 'Un feu de camp !', [[60, 88, 80]]],
+    ['fanions', 'Des fanions !', [[24, 52, 190]]],
+    ['ballon', 'Une montgolfière !', [[84, 34, 190]]]],
+    amis: { lama: [[28, 90, 180]], ami: [[45, 92, 150]], mur: [[92, 62, 110]], mare: [[13, 97, 190]], rame: [[72, 96, 100]] } },
   { nom: 'La plaine blanche', sol: '#c9dcfa', loin: '#b5cbf3', ciel: '#8fb4ee', objets: [
     ['sapins', 'Des sapins !', [[7, 52, 170], [94, 55, 180], [18, 47, 120]]],
     ['bonhomme', 'Un bonhomme de neige !', [[87, 85, 130]]],
@@ -66,7 +89,9 @@ const SUITE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17L
 
 const reussie = e => !!etat.faits[e.id];
 const plein = i => LECONS[i].etapes.every(reussie);
-const ouvert = i => i === 0 || !!etat.toutOuvert || LECONS[i].etapes.some(reussie) || plein(i - 1);
+// La vallée s'ouvre avec les deux premières constellations, le royaume « ou » avec toutes (ciel.js).
+const lettresSues = i => CIEL.slice(0, i ? 4 : 2).every(brille);
+const ouvert = i => !!etat.toutOuvert || LECONS.slice(i).some(l => l.etapes.some(reussie)) || ((i === 0 || plein(i - 1)) && (i > 1 || lettresSues(i))); // on ne referme pas ce qui est derrière l'enfant
 const livreOuvert = l => !!etat.toutOuvert || l.etapes.every(e => e.jeu === 'conte' || reussie(e)) || l.etapes.some(e => e.jeu === 'conte' && reussie(e));
 const moinsJouee = t => t.reduce((a, b) => (etat.faits[b.id] || 0) < (etat.faits[a.id] || 0) ? b : a);
 // La prochaine chose à faire : finir le royaume où l'on est, sinon le premier inachevé, sinon rejouer.
@@ -123,6 +148,7 @@ function poserChateau(terre, i, neuf) {
 const vie = (terre, n) => { terre.style.setProperty('--vie', n / 8); terre.querySelector('.panneau i').textContent = '★'.repeat(n) + '☆'.repeat(8 - n); };
 
 function accueil() {
+  if (etat.lieu === 'ciel' && !etat.neuf?.length) return ciel();
   const moi = ++partie; noter('accueil'); taire(); fermerMicro(); Ecoute.arret?.();
   etat.neuf = (etat.neuf || []).filter(id => TOUTES.some(e => e.id === id));
   const neuf = etat.neuf[0], cache = e => etat.neuf.includes(e.id); // gagné, mais pas encore touché
@@ -140,7 +166,7 @@ function accueil() {
       ${!neuf && i === ou ? `<button class="heroine" style="left:${suite === conte ? 86 : 15}%" aria-label="Écouter la princesse">${PRINCESSE}</button>` : ''}
       ${libre(i) ? '' : `<button class="brume" data-brume="${i}" aria-label="Un royaume dans la brume"><b>?</b></button>`}</section>`;
   }).join('')}</div>
-    <div class="haut"><h1>Le château des sons</h1><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
+    <div class="haut"><h1>Le château des sons</h1><button class="rond vers-ciel ${etat.cielVu ? '' : 'appel'}" id="ciel" aria-label="Le ciel des lettres">${ETOILE}</button><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
     ${neuf ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
   const $ = s => app.querySelector(s), monde = $('.monde'), terres = [...app.querySelectorAll('.terre')];
   terres.forEach((t, i) => {
@@ -159,13 +185,13 @@ function accueil() {
   let large = monde.clientWidth; montrer(ici);
   new ResizeObserver(() => { if (moi !== partie || large === monde.clientWidth) return; large = monde.clientWidth; const b = $('.lumiere'); b ? b.scrollIntoView({ inline: 'center' }) : montrer(ici); }).observe(monde); // appareil tourné
 
-  $('#parents').onclick = garde; $('#malle').onclick = malle;
+  $('#parents').onclick = garde; $('#malle').onclick = malle; $('#ciel').onclick = () => { etat.lieu = 'ciel'; garder(); ciel(); };
   if ($('#jouer')) $('#jouer').onclick = () => lancer(ou, suite);
   const bonjour = () => dire(TOUTES.some(reussie) ? PHRASES.bonjour : PHRASES.vide, .95);
   if ($('.heroine')) $('.heroine').onclick = bonjour;
   app.querySelectorAll('[data-son]').forEach(b => b.onclick = () => portes(+b.dataset.son));
   app.querySelectorAll('[data-livre]').forEach(b => b.onclick = () => { const i = +b.dataset.livre; livreOuvert(LECONS[i]) ? lancer(i, LECONS[i].etapes.find(e => e.jeu === 'conte')) : dire(PHRASES.livre, .95); });
-  app.querySelectorAll('[data-brume]').forEach(b => b.onclick = () => { animer(b, 'non', 400); dire(PHRASES.brume, .95); });
+  app.querySelectorAll('[data-brume]').forEach(b => b.onclick = () => { animer(b, 'non', 400); dire(+b.dataset.brume < 2 && !lettresSues(+b.dataset.brume) ? PHRASES.brumeCiel : PHRASES.brume, .95); });
   promener(moi);
   if (neuf) faireNaitre(moi, neuf, terres, montrer);
   else if (!TOUTES.some(reussie) && !accueil.dit && navigator.userActivation?.hasBeenActive) { accueil.dit = true; bonjour(); }
@@ -209,6 +235,7 @@ async function faireNaitre(moi, id, terres, montrer) {
   poserChateau(terre, i, true); carillon([523, 659, 784, 1047]); etincelles(40, 'confetti');
   await dire(PHRASES.complet, .95); await pause(1200); if (!vivant()) return;
   const n = LECONS.findIndex((_, x) => !plein(x) && ouvert(x));
+  if (n < 0 && !LECONS.every((_, x) => plein(x))) { etat.lieu = 'ciel'; garder(); await dire(PHRASES.versCiel, .95); if (vivant()) accueil(); return; }
   if (n < 0) { await dire(PHRASES.tousVivants, .95); if (vivant()) accueil(); return; }
   etat.lecon = n; garder(); montrer(n, true); await pause(900); if (!vivant()) return;
   terres[n].querySelector('.brume')?.classList.add('partie-la');

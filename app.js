@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 15; // le même numéro que dans sw.js
+const VERSION = 16; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -28,6 +28,8 @@ function retenir(mot, verdict, entendus) {
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
 const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1, neuf: [], toutOuvert: false }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
+// La carte a grandi par le début : le ciel des lettres, puis la vallée, avant « ou ».
+if (etat.carte !== 2) { const vu = Object.keys(etat.faits).length; if (vu) etat.lecon++; etat.lieu = vu ? 'royaumes' : 'ciel'; etat.carte = 2; }
 function garder() { try { localStorage.setItem('chateau', JSON.stringify(etat)); } catch { /* stockage indisponible */ } }
 function rate(quoi) { etat.rates[quoi] = (etat.rates[quoi] || 0) + 1; garder(); }
 function acquis(quoi) { if (!etat.rates[quoi]) return; if (!--etat.rates[quoi]) delete etat.rates[quoi]; garder(); }
@@ -269,7 +271,8 @@ async function jouer(etape) {
     const avant = nbCadeaux();
     const premiere = !etat.faits[etape.id];
     etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1;
-    if (premiere) etat.neuf = [...(etat.neuf || []), etape.id]; // attend dans le royaume (royaume.js)
+    if (premiere && !etape.ciel) etat.neuf = [...(etat.neuf || []), etape.id]; // attend dans le royaume (royaume.js)
+    if (etape.ciel) { if (premiere) etat.eveil = etape.id; garder(); return accueil(); } // la récompense, c'est la lettre qui se réveille
     garder(); recompense(verifie !== false, nbCadeaux() > avant ? CADEAUX[avant] : null, premiere);
   } catch (e) { if (!(e instanceof Quitte)) { console.error(e); accueil(); } }
 }
@@ -485,12 +488,13 @@ function gesteConte(scene, g) {
 async function bruit(mot) { if (SONS['bruit:' + mot]) await dire('bruit:' + mot); else carillon([523, 784, 1047]); }
 
 const JEUX = {
+  ...JEUX_LETTRES,
   async karaoke(j, { mots }) {
     j.points(0, mots.length);
     j.plateau.innerHTML = '<p class="image"></p><div class="lecture"></div>';
     const image = j.plateau.querySelector('.image');
     const lire = creerLecteur(j, j.plateau.querySelector('.lecture'), mot => {
-      if (MOTS[mot].img) { image.textContent = MOTS[mot].img; image.classList.add('la'); }
+      if (imageDe(mot)) { image.innerHTML = imageDe(mot); image.classList.add('la'); }
     });
     const file = mots.map(([mot, aide]) => ({ mot, aide, repris: false }));
     let fait = 0, reconnus = 0;
@@ -513,10 +517,11 @@ const JEUX = {
     j.plateau.innerHTML = `<div class="decor ${decor}"><div class="astres" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="sol"></div></div><div class="lecture"></div>`;
     const scene = j.plateau.querySelector('.decor'), carte = j.plateau.querySelector('.lecture');
     let ici;
-    const lire = creerLecteur(j, carte, async mot => {
+    const apparaitre = async mot => {
       [[ici.x, ici.y], ...(ici.aussi || [])].forEach((p, i) => creerPerso(scene, mot, p, ici.t).style.setProperty('--retard', i * .22 + 's'));
       await bruit(mot); j.vivant();
-    });
+    };
+    const lire = pas.some(p => !p.lettre) && creerLecteur(j, carte, apparaitre);
     const raconter = async t => { j.montrer(t); await j.dire(t, .9); };
     carte.classList.add('cachee');
     await raconter(debut);
@@ -525,9 +530,12 @@ const JEUX = {
       ici = p;
       if (p.nuit) scene.classList.add('nuit');
       await raconter(p.dit);
-      if (n === 0) await j.consigne('magie');
+      if (n === 0 && !p.lettre) await j.consigne('magie');
       carte.classList.remove('cachee');
-      if (await lire(p.mot, p.aide || 'couleur', p) === 'bon') reconnus++;
+      if (p.lettre) {
+        if (await choisirLettre(j, carte, p)) reconnus++;
+        await apparaitre(p.mot); await raconter(p.suite);
+      } else if (await lire(p.mot, p.aide || 'couleur', p) === 'bon') reconnus++;
       carte.classList.add('cachee');
       if (p.geste) {
         const fait = gesteConte(scene, p.geste);
@@ -579,7 +587,7 @@ const JEUX = {
       await j.attendre(reunis);
       carillon(); etincelles();
       const son = lecon().son;
-      j.plateau.innerHTML = `<div class="reuni">${tout.replace(son, `<em>${son}</em>`)}</div>`;
+      j.plateau.innerHTML = `<div class="reuni">${lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
       if (n === 0) await j.consigne('copains-' + son); else await j.dire(tout, .7);
       j.points(n + 1, paires.length);
       await j.pause(900);
@@ -635,7 +643,7 @@ const JEUX = {
     }
   },
 
-  async images(j, { mots }) {
+  async images(j, { mots, parmi }) {
     // Les mots ratés récemment passent en premier.
     const choisis = melange(mots).sort((a, b) => (etat.rates[b] || 0) - (etat.rates[a] || 0)).slice(0, 5);
     const file = choisis.map(m => ({ m, repris: false }));
@@ -644,8 +652,8 @@ const JEUX = {
     let premiere = true;
     while (file.length) {
       const q = file.shift();
-      const autres = melange(Object.keys(MOTS).filter(m => MOTS[m].img && m !== q.m)).slice(0, 2);
-      const juste = await choisir(j, melange([q.m, ...autres]), m => m === q.m, m => MOTS[m].img, async () => {
+      const autres = melange((parmi || Object.keys(MOTS).filter(m => MOTS[m].img && !MOTS[m].hors)).filter(m => m !== q.m)).slice(0, 2);
+      const juste = await choisir(j, melange([q.m, ...autres]), m => m === q.m, imageDe, async () => {
         rate(q.m);
         j.plateau.querySelector('.zone').innerHTML = dessinerMot(q.m, 'bloc');
         await j.consigne('aide');
@@ -820,6 +828,7 @@ function aEnregistrer(l) {
   for (const e of l.etapes) {
     e.paires?.forEach(p => p.forEach(x => s.add(x)));
     e.series?.forEach(p => p.forEach(x => s.add(x)));
+    e.cartes?.forEach(p => p.forEach(x => s.add(x)));
     e.phrases?.forEach(([p]) => p.toLowerCase().replace('.', '').split(' ').forEach(m => s.add(m)));
     e.pas?.forEach(p => { s.add(p.mot); if (p.art) s.add(p.art); MOTS[p.mot].syl.forEach(x => s.add(sylTexte(x))); });
     e.mots?.forEach(m => {
@@ -835,7 +844,7 @@ async function parents() {
   const prete = await Ecoute.installee();
   const installe = enIcone();
   const rates = Object.entries(etat.rates).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const faits = LECONS.map(l => `${l.son} : ${l.etapes.filter(e => etat.faits[e.id]).length} sur ${l.etapes.length}`).join(' · ');
+  const faits = LECONS.map(l => `${l.titre || l.son} : ${l.etapes.filter(e => etat.faits[e.id]).length} sur ${l.etapes.length}`).join(' · ');
   app.innerHTML = `<div class="parents"><div class="haut"><h1>Espace parents</h1><button class="discret" id="retour">Retour au jeu</button></div>
     ${installe ? '' : `<section><h2>Jouer en plein écran</h2><p>Une fois installé, le jeu s'ouvre sans barre d'adresse ni liens.</p>
       <ol><li>iPad ou iPhone, dans Safari : touche Partager, puis « Sur l'écran d'accueil ». Android, dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil ».</li>
@@ -843,8 +852,8 @@ async function parents() {
     <section><h2>Rester dans le jeu</h2><p>Sur iPad, active l'Accès guidé (Réglages, Accessibilité), puis appuie trois fois sur le bouton supérieur ou principal dans le jeu. Sur Android, utilise l'épinglage d'écran.</p></section>
     <section><h2>Niveau de lecture</h2><p>${etat.niveau}. ${NIVEAUX[etat.niveau - 1][0]}. ${NIVEAUX[etat.niveau - 1][2]}</p><button class="petit" id="niveau">Changer de niveau</button></section>
     <section><h2>Royaumes</h2><label><input type="checkbox" id="toutOuvert" ${etat.toutOuvert ? 'checked' : ''}> Ouvrir tous les royaumes, les portes et les histoires</label>
-      <p>Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
-    <section><h2>Progrès</h2><p>Étapes réussies : ${faits}</p>
+      <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
+    <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
@@ -856,7 +865,8 @@ async function parents() {
       : `<p>Le jeu peut écouter le mot entier et vérifier qu'il est bien lu. L'écoute s'installe une seule fois (${Ecoute.poids} Mo, en Wi-Fi), puis marche sans Internet. Sa voix reste sur l'appareil.</p>
       <p><button class="petit" id="installer">Installer l'écoute</button> <span id="resultat" role="status"></span></p>`}</section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour les consonnes, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>
-      ${LECONS.map(l => `<details><summary>Château « ${l.son} »</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section>
+      <details><summary>Les lettres</summary>${LETTRES.map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>
+      ${LECONS.map(l => `<details><summary>${l.titre || `Château « ${l.son} »`}</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section>
     <p class="version">Version ${VERSION}</p></div>`;
   const $ = s => app.querySelector(s);
   $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
@@ -886,7 +896,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.neuf = []; etat.lecon = 0; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {

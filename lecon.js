@@ -3,6 +3,9 @@
 // Un tiret bas marque une lettre muette : '_t' s'affiche « t » en gris et ne se prononce pas.
 const MOTS = {
   lama:    { syl: [['l', 'a'], ['m', 'a']], img: '🦙' },
+  salami:  { syl: [['s', 'a'], ['l', 'a'], ['m', 'i']], hors: true },
+  sali:    { syl: [['s', 'a'], ['l', 'i']], hors: true },
+  ri:      { syl: [['r', 'i']], hors: true },
   moto:    { syl: [['m', 'o'], ['t', 'o']], img: '🏍️' },
   ami:     { syl: [['a'], ['m', 'i']], img: '🧑‍🤝‍🧑' },
   mou:     { syl: [['m', 'ou']] },
@@ -28,6 +31,40 @@ const MOTS = {
   voiture: { syl: [['v', 'oi'], ['t', 'u'], ['r', '_e']], img: '🚗' },
   voile:   { syl: [['v', 'oi'], ['l', '_e']], img: '⛵' },
 
+  mur:     { syl: [['m', 'u', 'r']], img: '🧱' },
+  rame:    { syl: [['r', 'a'], ['m', '_e']] },
+  mare:    { syl: [['m', 'a'], ['r', '_e']] },
+
+  // Mots seulement entendus : personnages de l'histoire des voyelles, et images des jeux de lettres.
+  abeille:  { syl: [['a'], ['b', 'eill', '_e']] },
+  iris:     { syl: [['i'], ['r', 'i', 's']] },
+  éléphant: { syl: [['é'], ['l', 'é'], ['ph', 'an', '_t']] },
+  orange:   { syl: [['o'], ['r', 'an'], ['g', '_e']] },
+  tortue:   { syl: [['t', 'o', 'r'], ['t', 'u', '_e']] },
+  avion:    { syl: [['a'], ['v', 'i', 'on']], hors: true, img: '✈️' },
+  île:      { syl: [['î'], ['l', '_e']], hors: true, img: '🏝️' },
+  usine:    { syl: [['u'], ['s', 'i'], ['n', '_e']], hors: true, img: '🏭' },
+  école:    { syl: [['é'], ['c', 'o'], ['l', '_e']], hors: true, img: '🏫' },
+  lune:     { syl: [['l', 'u'], ['n', '_e']] },
+
+  // Les amis des lettres (ciel.js) et les images de leurs jeux.
+  renard:   { syl: [['r', 'e'], ['n', 'a', 'r', '_d']] },
+  cygne:    { syl: [['c', 'y', 'gn', '_e']] },
+  moulin:   { syl: [['m', 'ou'], ['l', 'in']] },
+  ruche:    { syl: [['r', 'u'], ['ch', '_e']] },
+  sapin:    { syl: [['s', 'a'], ['p', 'in']] },
+  fontaine: { syl: [['f', 'on'], ['t', 'ai'], ['n', '_e']] },
+  nuage:    { syl: [['n', 'u'], ['a'], ['g', '_e']] },
+  pont:     { syl: [['p', 'on', '_t']] },
+  tente:    { syl: [['t', 'en'], ['t', '_e']] },
+  cabane:   { syl: [['c', 'a'], ['b', 'a'], ['n', '_e']] },
+  buisson:  { syl: [['b', 'ui'], ['ss', 'on']] },
+  serpent:  { syl: [['s', 'e', 'r'], ['p', 'en', '_t']], hors: true, img: '🐍' },
+  tigre:    { syl: [['t', 'i'], ['g', 'r', '_e']], hors: true, img: '🐯' },
+  ballon:   { syl: [['b', 'a'], ['ll', 'on']], hors: true, img: '🎈' },
+  dauphin:  { syl: [['d', 'au'], ['ph', 'in']], hors: true, img: '🐬' },
+  fée:      { syl: [['f', 'é', '_e']], hors: true, img: '🧚' },
+
   // Mots réservés à la chasse aux sons : ils contiennent des sons pas encore appris.
   mouton:   { syl: [['m', 'ou'], ['t', 'on']] },
   boulot:   { syl: [['b', 'ou'], ['l', 'o', '_t']] },
@@ -43,7 +80,34 @@ const etape = (id, titre, signe, jeu, reste) => ({ id, titre, signe, jeu, ...res
 // x, y : place dans le décor en % ; t : taille ; aussi : autres places, au pluriel ; nuit : le ciel s'assombrit avant ce mot.
 // geste : ce que l'enfant fait ensuite avec ce qu'il a créé. touche : toucher un personnage (va : il se déplace à chaque fois ; toutes : tous ceux du nom).
 //   glisse / vers : l'amener sur un autre (un par personnage cité) ; place, taille : où il se pose, en part de celui qui le reçoit. tour : départ et retour.
+// lettre / parmi : au lieu de lire un mot, l'enfant choisit la lettre qu'il entend ; trou : ce qui est écrit avant et après.
+// « mur » et « mare » se complètent ainsi : trop courts, le moteur d'écoute les confond avec « mire » et « ma ».
 const LECONS = [
+  { son: 'm', titre: 'l, m, r', lettres: true, etapes: [
+    etape('m-lettres', 'Les copains', 'l+a', 'fusion', { paires: [['l', 'a', 'la'], ['m', 'a', 'ma'], ['r', 'a', 'ra'], ['s', 'a', 'sa']] }),
+    etape('m-trace', "J'écris", 'm', 'trace', { lettres: ['m', 'a', 'l', 'i'] }),
+    etape('m-copains', 'Encore des copains', 's+i', 'fusion', { paires: [['m', 'i', 'mi'], ['s', 'i', 'si'], ['l', 'u', 'lu'], ['m', 'é', 'mé'], ['r', 'i', 'ri']] }),
+    etape('m-oreille', "J'écoute", 'ma', 'oreille', { series: [['la', 'ma', 'ra'], ['mi', 'li', 'si'], ['ra', 'la', 'sa'], ['mu', 'lu', 'mo'], ['ro', 'lo', 'so']] }),
+    etape('m-karaoke', 'Karaoké', 'lama', 'karaoke', { mots: [['lama', 'bloc'], ['ami', 'bloc'], ['rame', 'couleur'], ['salami', 'couleur']] }),
+    etape('m-seule', 'Toute seule', '★', 'images', { mots: ['lama', 'ami', 'mur', 'mare'], parmi: ['lama', 'ami', 'mur', 'salami', 'rame', 'mare', 'lune'] }),
+    etape('m-histoire', 'Phrases', 'le lama', 'phrases', { phrases: [
+      ['Le lama a sali le mur.', '🦙🧱', '🦙🛶', '🧑‍🤝‍🧑🧱'],
+      ['Un ami a la rame.', '🧑‍🤝‍🧑🛶', '🦙🛶', '🧑‍🤝‍🧑🧱'],
+      ['Le lama a ri.', '🦙😄', '🦙😢', '🧑‍🤝‍🧑😄']] }),
+    etape('m-conte', 'Histoire', '✨', 'conte', { decor: 'vallee', debut: "Il était une fois une vallée, entre deux montagnes.", fin: "Le lama et son ami repartent ensemble. Tu as créé toute l'histoire.", pas: [
+      { dit: "Quelqu'un descend de la montagne. Qui est-ce ?", mot: 'lama', art: 'un', x: 18, y: 30, t: 1.4,
+        suite: "Un lama ! Il a marché très longtemps.",
+        geste: { dit: "Touche le lama pour le faire avancer.", touche: 'lama', va: [[30, 20]] } },
+      { dit: "Il a soif. Que trouve-t-il ?", mot: 'mare', trou: ['', 're'], lettre: 'ma', parmi: ['ma', 'la', 'ra'], x: 56, y: 0, t: 1.5,
+        suite: "Une mare ! L'eau est toute fraîche." },
+      { dit: "Quelque chose flotte sur l'eau. Qu'est-ce que c'est ?", mot: 'rame', art: 'une', x: 54, y: 12, t: 0.8,
+        suite: "Une rame ! Quelqu'un l'a perdue." },
+      { dit: "Le lama cherche à qui elle est. Qu'y a-t-il sur son chemin ?", mot: 'mur', trou: ['m', 'r'], lettre: 'u', parmi: ['u', 'i', 'a'], x: 86, y: 14, t: 1.3,
+        suite: "Un mur ! Et derrière le mur, quelqu'un rit." },
+      { dit: "Qui est caché derrière le mur ?", mot: 'ami', art: 'un', x: 78, y: 4, t: 1.2,
+        suite: "Un ami ! C'est lui qui cherchait sa rame.",
+        geste: { dit: "Rends la rame à l'ami.", glisse: 'rame', vers: ['ami'], place: [.88, .1], taille: .7, puis: "Merci ! On va bien s'amuser." } }] }),
+  ] },
   { son: 'ou', etapes: [
     etape('chauffe', 'Je lis', 'ma', 'karaoke', { mots: [['lama', 'bloc'], ['moto', 'bloc'], ['ami', 'bloc']] }),
     etape('copains', 'Les copains', 'o+u', 'fusion', { paires: [['o', 'u', 'ou'], ['m', 'ou', 'mou'], ['l', 'ou', 'lou'], ['j', 'ou', 'jou']] }),
@@ -139,6 +203,30 @@ const PHRASES = {
   bonjour: "Bonjour ! Lis avec moi, et ton royaume va prendre vie.",
   karaoke: "Lis la syllabe qui brille.",
   fusion: "Rapproche les deux copains.",
+  'copains-m': "Les deux lettres se collent, et ça fait : la !",
+  ciel: "Les lettres dorment dans le ciel. Joue avec elles pour les réveiller !",
+  eveil1: "La lettre ouvre les yeux !",
+  eveil2: "Elle te sourit !",
+  eveil3: "Elle est réveillée ! Elle va chanter pour toi.",
+  jardin: "Regarde dans le jardin !",
+  chanter: "Touche une lettre pour l'entendre chanter.",
+  duo: "Fais glisser une lettre sur une autre : elles chantent ensemble !",
+  constellation: "Toutes les étoiles sont réveillées ! Regarde ce qu'elles dessinent.",
+  histoireCiel: "Bravo ! Une histoire t'attend dans le livre.",
+  trou: "Complète le mot.",
+  dort: "Cette lettre dort encore. Réveille d'abord celle qui brille.",
+  brumeCiel: "Ce royaume dort encore. Réveille d'abord les lettres du ciel.",
+  versRoyaume: "Tu connais assez de lettres pour lire des mots. Un royaume s'ouvre !",
+  versCiel: "Viens voir les lettres du ciel !",
+  toucheLettre: "Touche la lettre pour l'entendre chanter.",
+  toucheImage: "Touche l'image.",
+  trace: "Suis le chemin avec ton doigt.",
+  traceEncore: "À toi d'écrire !",
+  cherche: "Trouve toutes les lettres comme celle-ci.",
+  majuscules: "Trouve la même lettre, en grand.",
+  debut: "Dans quel mot entends-tu ce son ?",
+  syllabe: "Dans quel morceau du mot entends-tu ce son ?",
+  ecouteMot: "Écoute bien le mot.",
   'copains-ou': "O et U côte à côte, ça fait : ou !",
   'copains-ch': "C et H côte à côte, ça fait : ch !",
   'copains-oi': "O et I côte à côte, ça fait : oi !",
