@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Maquettes du royaume</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Andika;src:url(../polices/andika-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Andika;src:url(../polices/andika-latin-700-normal.woff2) format('woff2');font-weight:700}
+:root{color-scheme:light;--encre:#2b2150;--neige:#fffdf8;--ombre:#d9d2ee;--son:#c8195f;--lum:#ffd35c;--act:#0f7c80}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#cfc6ee;color:var(--encre);font:17px/1.5 Andika,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,44px);line-height:1.1}h1+p{margin-top:8px}h2{font-size:26px;line-height:1.2}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--encre);outline-offset:3px}
+main{max-width:1240px;margin:auto;padding:24px 16px 48px}
+.onglets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 12px}
+.onglets button{background:#ffffff80;border-radius:16px;padding:12px 8px;min-height:56px;line-height:1.2}
+.onglets [aria-pressed=true]{background:var(--encre);color:#fff}
+.regl{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:16px}
+.duo{display:flex;background:#ffffff80;border-radius:14px;padding:4px}
+.duo button{padding:0 14px;min-height:44px;border-radius:11px;font-size:16px}
+.duo [aria-pressed=true]{background:var(--neige);box-shadow:0 2px 0 var(--ombre)}
+.vue{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:center}
+#cale{position:relative;margin:auto}
+#ecran{position:absolute;left:0;top:0;transform-origin:0 0;border:14px solid var(--encre);border-radius:44px;overflow:hidden;background:#dfe9fb;user-select:none;-webkit-user-select:none}
+#texte h3{font-size:18px;margin-top:14px}#texte ul{margin:4px 0 0;padding-left:20px}
+@media(max-width:900px){.vue{grid-template-columns:minmax(0,1fr)}}
+.bas{background:var(--neige);padding:36px 16px 48px}.bas>div{max-width:1208px;margin:auto}
+.etages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 28px;margin-top:18px;padding:0;list-style:none}
+.etages b{display:block;font-size:20px}
+@media(max-width:760px){.etages{grid-template-columns:minmax(0,1fr)}}
+/* ---- dans l'écran ---- */
+.e{position:absolute;inset:0;overflow:hidden}
+.barre{position:absolute;z-index:5;left:18px;right:18px;top:16px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.barre>*{pointer-events:auto}.barre h2{flex:1;font-size:26px}
+.rond{width:60px;height:60px;border-radius:50%;background:var(--neige);box-shadow:0 4px 0 var(--ombre);display:grid;place-items:center;flex:none;overflow:hidden}
+.rond svg{width:34px;height:34px}.rond.moi svg{width:58px;height:66px;margin-top:8px}
+.jouer{background:var(--act);color:#fff;border-radius:40px;min-height:76px;padding:0 34px 0 26px;font-size:28px;box-shadow:0 7px 0 #08565a;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.jouer svg{width:34px;height:34px}
+.jouer:active,.noeud:active,.porte:active,.carte:active{transform:translateY(4px)}
+.defile{position:absolute;inset:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.defile::-webkit-scrollbar{display:none}
+.monde{position:relative}
+.monde>svg{position:absolute;left:0;top:0}
+.nom{position:absolute;font-weight:700;font-size:20px;background:#ffffffb0;border-radius:14px;padding:3px 14px;white-space:nowrap}
+.deco{position:absolute;width:104px;height:104px;overflow:visible}
+.noeud{position:absolute;width:92px;height:92px;margin:-46px;border-radius:50%;background:var(--neige);box-shadow:0 7px 0 #b9aede;font-size:36px;display:grid;place-items:center;line-height:1}
+.noeud.fait{background:var(--lum);box-shadow:0 7px 0 #d79d1c}
+.noeud.ici{width:122px;height:122px;margin:-61px;background:var(--son);color:#fff;box-shadow:0 8px 0 #8b0f41,0 0 0 12px #ffffff90;font-size:48px;animation:bat 1.8s infinite}
+.noeud.loin{opacity:.72;color:#7b7299}
+.noeud.livre{border-radius:22px}.noeud.livre svg{width:56px;height:56px}
+.noeud i,.brique i{position:absolute;bottom:-13px;left:50%;transform:translateX(-50%);font-style:normal;font-size:16px;line-height:24px;padding:0 8px;border-radius:12px;background:var(--encre);color:var(--lum);white-space:nowrap}
+@keyframes bat{50%{transform:scale(1.06)}}
+.heros{position:absolute;pointer-events:none}
+.suite{position:absolute;z-index:5;right:24px;bottom:24px}
+.lieu{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);font-size:21px;line-height:1.15}
+.lieu svg{width:100%;overflow:visible}.lieu span{background:var(--neige);border-radius:14px;padding:5px 14px;margin-top:-4px;white-space:nowrap;box-shadow:0 3px 0 #b9aede}
+.lieu.tot>svg{opacity:.62;filter:saturate(.55)}
+.portes{position:absolute;display:grid;gap:22px}
+.porte{height:100%;background:#8a5a3b;border:10px solid #f0e8ff;border-bottom:0;border-radius:130px 130px 0 0;padding:16px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:22px;position:relative}
+.porte .deco{position:static;width:104px;height:104px}.porte span{text-align:inherit}.porte small{font-weight:400;font-size:17px;line-height:1.25}
+.porte.fait{background:#d99a1e}.porte.ici{background:var(--son);box-shadow:0 0 0 8px var(--lum)}
+.piece{position:absolute;border:8px solid #6a5a9c;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:22px;overflow:hidden}
+.piece span{background:var(--neige);border-radius:12px;padding:3px 14px;margin-bottom:10px;z-index:1}
+.piece>svg,.piece>div{flex:1;min-height:0;width:100%}
+.piece .deco{width:100px;height:100px;position:static}.piece>div{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding-bottom:4px}
+.grille{display:grid;gap:26px 16px;padding:104px 26px 40px}
+.brique{position:relative;height:88px;border-radius:18px;background:var(--neige);box-shadow:0 6px 0 var(--ombre);font-size:32px}
+.brique.fait{background:var(--lum);box-shadow:0 6px 0 #d79d1c}.brique.ici{background:var(--son);color:#fff;box-shadow:0 6px 0 #8b0f41}.brique.loin{opacity:.6}
+.carte{background:var(--neige);border-radius:24px;box-shadow:0 7px 0 var(--ombre);padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:21px;line-height:1.2;position:relative}
+.carte .deco{position:static;width:100px;height:100px}.carte.loin{opacity:.55}.carte.ici{box-shadow:0 7px 0 #d79d1c,0 0 0 7px var(--lum)}.carte.fait{background:var(--lum)}
+.livre-c{border-left:14px solid var(--son)}
+.jeu{position:absolute;inset:0;background:linear-gradient(#cfc6ee,#ffe9cf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:90px 24px 24px}
+.jeu .gros{font-size:76px;font-weight:700;line-height:1.2}.jeu .deco{position:static;width:180px;height:180px}
+.jeu p{font-size:20px;max-width:26em}
+.tel .barre h2{font-size:21px;line-height:1.15}.tel .defile[data-c]{top:88px}.tel .barre{gap:9px;left:14px;right:14px}.tel .rond{width:54px;height:54px}.tel .porte .deco{width:84px;height:84px}.tel .porte{height:auto;min-height:0;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;flex-wrap:nowrap}.tel .piece{font-size:18px}.tel .piece .deco,.tel .piece>div>svg{width:62px;height:62px}.tel .piece span{margin-bottom:6px}
+#dit{position:absolute;z-index:9;left:50%;bottom:28px;transform:translateX(-50%);background:var(--encre);color:#fff;border-radius:18px;padding:12px 20px;font-size:19px;width:max-content;max-width:86%;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="princesse" viewBox="0 0 200 240">
+    <path d="M42 96C30 20 170 20 158 96c14 40 8 74-8 92H50c-16-18-22-52-8-92Z" fill="var(--cheveux,#7a3b2e)"/>
+    <path d="M30 240c2-52 32-76 70-76s68 24 70 76Z" fill="var(--robe,#0f7c80)"/>
+    <path d="M62 178c10-12 24-16 38-16s28 4 38 16c-10 14-24 18-38 18s-28-4-38-18Z" fill="#fff"/>
+    <path d="m52 218 3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1ZM148 218l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1ZM100 212l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1Z" fill="#fff" opacity=".45"/>
+    <path d="M88 150h24v22c-6 8-18 8-24 0Z" fill="#e9a988"/>
+    <ellipse cx="100" cy="108" rx="47" ry="50" fill="#f6c3a4"/>
+    <path d="M51 104c0-48 34-58 49-58s49 10 49 58c-12-8-22-20-28-34-14 18-40 30-70 34Z" fill="var(--cheveux,#7a3b2e)"/>
+    <path d="M51 104c0-48 34-58 49-58s49 10 49 58c-12-8-22-20-28-34-14 18-40 30-70 34Z" fill="#ffc08a" opacity=".2"/>
+    <g fill="#2b2150"><ellipse cx="81" cy="112" rx="6.500" ry="8.500"/><ellipse cx="119" cy="112" rx="6.500" ry="8.500"/></g>
+    <g fill="#fff"><circle cx="83.500" cy="109" r="2.300"/><circle cx="121.500" cy="109" r="2.300"/></g>
+    <path d="M73 97q8-6 16-2M111 95q8-4 16 2" fill="none" stroke="#2b2150" stroke-width="2.500" stroke-linecap="round" opacity=".55"/>
+    <circle cx="68" cy="129" r="8" fill="#ee8f86" opacity=".6"/><circle cx="132" cy="129" r="8" fill="#ee8f86" opacity=".6"/>
+    <path d="M87 134q13 14 26 0" fill="none" stroke="#a63a4c" stroke-width="4.500" stroke-linecap="round"/>
+    <path d="M64 50 58 18l22 15L100 8l20 25 22-15-6 32q-36-12-72 0Z" fill="#f7b92f"/>
+    <circle cx="100" cy="33" r="6" fill="var(--gemme,#c8195f)"/><circle cx="100" cy="190" r="8" fill="#f7b92f"/><circle cx="100" cy="190" r="4.500" fill="var(--gemme,#c8195f)"/>
+    <g style="display:var(--boucles,none)" fill="var(--gemme,#c8195f)"><path d="m53 128 5 8-5 8-5-8ZM147 128l5 8-5 8-5-8Z"/></g>
+    <g style="display:var(--flocon,none)" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M150 66v26M139 72l22 14M161 72l-22 14"/></g>
+    <g style="display:var(--baguette,none)"><path d="M174 226 180 172" stroke="#f7b92f" stroke-width="6" stroke-linecap="round"/><path d="m181 140 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z" fill="#ffd35c"/></g>
+  </symbol></svg>
+<main>
+<h1>Trois façons de ranger le jeu</h1>
+<p>Clique dans l'écran, comme si c'était l'application. Les jeux restent les mêmes.</p>
+<div class="onglets" id="props"></div>
+<div class="regl"><div class="duo" id="app"></div><div class="duo" id="qte"></div></div>
+<div class="vue"><div id="cale"><div id="ecran"></div></div><div id="texte" aria-live="polite"></div></div>
+</main>
+<section class="bas"><div><h2>Dans les trois, une seule carte pour tout le CP</h2>
+<ol class="etages"><li><b>Le royaume</b>Un lieu par matière : sons, chiffres, écriture, monde, temps. Un lieu n'apparaît que lorsqu'il est prêt.</li><li><b>Le château</b>Les sons, rangés selon la proposition choisie.</li><li><b>Le jeu</b>Ceux d'aujourd'hui, sans changement.</li><li><b>Côté parents</b>Le niveau 1, 2, 3 et les réglages passent derrière le bouton Parents, loin de ses doigts.</li></ol>
+<p style="margin-top:22px;font-size:16px">L'ordre des sons, les noms des pays et les titres d'histoires sont des exemples. La vraie progression sera à fixer avec un enseignant ou un orthophoniste.</p></div></section>
+<script src="../persos.js"></script>
+<script>{
+const $=s=>document.querySelector(s),E=$('#ecran');
+const I={
+ play:'<svg viewBox="0 0 24 24"><path d="M6 3.500v17L21 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+ carte:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/></svg>',
+ retour:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>',
+ roue:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/></svg>',
+ livre:'<svg viewBox="0 0 48 48"><path d="M5 9q12-5 19 2 7-7 19-2v29q-12-4-19 3-7-7-19-3Z" fill="#c8195f"/><path d="M9 11q9-3 14 3v23q-6-5-14-3ZM39 11q-9-3-14 3v23q6-5 14-3Z" fill="#fffdf8"/><path d="M12 18q5-1 8 2M12 24q5-1 8 2M36 18q-5-1-8 2M36 24q-5-1-8 2" stroke="#b9aede" stroke-width="2" fill="none"/></svg>'};
+const perso=n=>`<svg class="deco" viewBox="0 0 200 200" aria-hidden="true">${PERSOS[n].svg}</svg>`;
+const fille=(w,s='')=>`<svg class="heros" style="width:${w}px;height:${w*1.2}px;${s}" aria-hidden="true"><use href="#princesse"/></svg>`;
+// Le parcours : L = une histoire
+const COURT=[['La plaine blanche','#e6eefc',['ou','L'],'caribou'],['La prairie','#cfe8c4',['ch','L'],'vache'],['Le rivage','#fbe3b9',['oi','L'],'roi']];
+const LONG=[['Le village','#fbe3d6',['a','i','o','u','é','l','m','L'],'chat'],['La plaine blanche','#e6eefc',['r','s','t','p','v','ou','L'],'caribou'],['La prairie','#cfe8c4',['ch','oi','on','d','b','L'],'vache'],['Le rivage','#fbe3b9',['an','in','eu','j','g','L'],'roi'],['La montagne','#d6d9f3',['au','eau','ai','gn','qu','L'],'loulou'],['Le ciel','#d9c9f0',['ill','ph','ien','eil','oin','L'],'étoile']];
+const NOMB=[['Les doigts','#fbe3d6',['1','2','3','4','5','L'],'chat'],['Le marché','#cfe8c4',['6','7','8','9','10','L'],'poire'],['Les additions','#fbe3b9',['+','20','−','L'],'moto'],['Les dizaines','#d6d9f3',['30','60','80','100','L'],'bijou']];
+const LIV=['caribou','chat','voile','cheval','loulou','étoile'];
+const JEUX3=[['Découvrir','Je lis · Les copains · La chasse','loulou'],["S'entraîner","Karaoké · J'écoute",'mouche'],['Lire seule','Toute seule · Phrases','étoile']];
+let prop=0,ipad=innerWidth>700,plein=false,vue=['chemin'],pos=1,porte=1,jour=1,W,H,minuteur;
+const pays=()=>plein?LONG:COURT,plat=p=>p.flatMap(r=>r[2]);
+const debut=()=>{pos=plein?plat(LONG).indexOf('eu'):2;porte=1;jour=1};
+const ici=()=>{const p=plat(pays());let k=Math.min(pos,p.length-1);return p[k]};
+const sonIci=()=>{const p=plat(pays());let k=Math.min(pos,p.length-1);while(p[k]=='L')k--;return p[k]};
+const etat=k=>k<pos?'fait':k==pos?'ici':'loin';
+const barre=(g,t,mat)=>`<div class="barre">${g=='carte'?`<button class="rond" data-va="royaume" aria-label="Le royaume">${I.carte}</button>`:g?`<button class="rond" data-va="${g}" aria-label="Retour">${I.retour}</button>`:''}<h2>${t}</h2><button class="rond moi" data-dit="Ici, elle habille la princesse avec ses cadeaux." aria-label="Ma princesse"><svg><use href="#princesse"/></svg></button><button class="rond" data-dit="Espace parents : niveau 1, 2 ou 3, écoute, voix enregistrées." aria-label="Parents">${I.roue}</button></div>`;
+const sapin=(x,y,t)=>`<path d="M${x} ${y}l${-14*t} ${26*t}h${7*t}l${-11*t} ${20*t}h${36*t}l${-11*t} ${-20*t}h${7*t}Z" fill="#3b6f7d"/><path d="M${x} ${y}l${-8*t} ${15*t}q${8*t} ${-5*t} ${16*t} 0Z" fill="#fffdf8"/>`;
+const chat=(m,m2,t,t2,s)=>`<svg viewBox="70 -10 296 290"><path d="M94 166h50v104H94zM292 166h50v104h-50z" fill="${m}"/><path d="M144 118h48v152h-48zM244 118h48v152h-48z" fill="${m2}"/><path d="M190 70h56v200h-56z" fill="#fffdf8"/><path d="m84 168 34-58 34 58ZM284 168l34-58 34 58ZM178 72l40-66 40 66Z" fill="${t}"/><path d="m134 120 34-62 34 62ZM234 120l34-62 34 62Z" fill="${t2}"/><path d="m118 110-9 16q9 6 18 0ZM318 110l-9 16q9 6 18 0ZM168 58l-9 17q9 6 18 0ZM268 58l-9 17q9 6 18 0ZM218 6l-11 18q11 7 22 0Z" fill="#fffdf8"/><path d="M196 270v-38a22 22 0 0 1 44 0v38Z" fill="#8a5a3b"/><g fill="#ffd35c"><path d="M107 214v-14a11 11 0 0 1 22 0v14ZM307 214v-14a11 11 0 0 1 22 0v14ZM157 170v-14a11 11 0 0 1 22 0v14ZM257 170v-14a11 11 0 0 1 22 0v14Z"/></g><text x="218" y="150" text-anchor="middle" font-size="46" font-weight="700" fill="${t}">${s}</text></svg>`;
+const DESS={
+ sons:chat('#cdbff0','#ded3f7','#c8195f','#e0548a','ou'),
+ chiffres:chat('#a9d8d4','#c3e6e2','#0f7c80','#3aa3a0','12'),
+ ecrire:`<svg viewBox="0 0 200 230"><path d="M55 90h90v130H55z" fill="#f3dcc0"/><path d="m42 94 58-78 58 78Z" fill="#a0562f"/><path d="M80 220v-36a20 20 0 0 1 40 0v36Z" fill="#8a5a3b"/><path d="M70 160q24-60 74-66-8 52-62 60l-14 16Z" fill="#fffdf8" stroke="#2b2150" stroke-width="4" stroke-linejoin="round"/><path d="M82 154q24-32 46-46" stroke="#2b2150" stroke-width="3" fill="none"/></svg>`,
+ monde:`<svg viewBox="0 0 200 230"><path d="M88 130h24v90H88z" fill="#8a5a3b"/><circle cx="100" cy="80" r="66" fill="#4e9a52"/><circle cx="52" cy="112" r="40" fill="#418746"/><circle cx="148" cy="112" r="40" fill="#5dad60"/><g fill="#e0483e"><circle cx="70" cy="70" r="9"/><circle cx="128" cy="60" r="9"/><circle cx="148" cy="112" r="9"/><circle cx="48" cy="116" r="9"/></g></svg>`,
+ temps:`<svg viewBox="0 0 200 230"><path d="M62 80h76v140H62z" fill="#e3d6f7"/><path d="m50 84 50-70 50 70Z" fill="#4b5fb0"/><circle cx="100" cy="122" r="31" fill="#fffdf8" stroke="#2b2150" stroke-width="5"/><path d="M100 122v-19M100 122l14 8" stroke="#2b2150" stroke-width="5" stroke-linecap="round"/><path d="M84 220v-26a16 16 0 0 1 32 0v26Z" fill="#8a5a3b"/></svg>`};
+function paysage(){return `<svg style="position:absolute;inset:0" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ciel" x2="0" y2="1"><stop stop-color="#a9b8ee"/><stop offset="1" stop-color="#ffe3d3"/></linearGradient></defs><path d="M0 0h${W}v${H}H0Z" fill="url(#ciel)"/><path d="M0 ${H*.42}Q${W*.25} ${H*.2} ${W*.5} ${H*.38}T${W} ${H*.3}V${H}H0Z" fill="#c9cff0"/><path d="M0 ${H*.55}Q${W*.3} ${H*.4} ${W*.6} ${H*.54}T${W} ${H*.5}V${H}H0Z" fill="#dfe5fa"/><path d="M0 ${H*.8}Q${W*.4} ${H*.66} ${W} ${H*.8}V${H}H0Z" fill="#fffdf8"/>${sapin(W*.06,H*.62,1.5)}${sapin(W*.95,H*.56,1.6)}${sapin(W*(ipad?.33:.5),H*.86,1.2)}</svg>`}
+const V={
+ royaume(){const L=[['sons','Les sons',.27,.6,.33],['chiffres','Les chiffres',.71,.54,.27],['ecrire',"L'écriture",.15,.93,.16],['monde','Le monde',.5,.9,.17],['temps','Le temps',.85,.93,.16]];
+  const P=[[.5,.43,.62],[.3,.67,.46],[.76,.66,.32],[.27,.93,.32],[.76,.93,.32]];
+  return paysage()+L.map(([k,n,x,y,w],i)=>{if(!ipad)[x,y,w]=P[i];return `<button class="lieu ${i>1?'tot':''}" style="left:${x*W}px;top:${y*H}px;width:${w*W}px" ${i==0?'data-va="'+ACC[prop]+'"':i==1?'data-va="nombres"':'data-dit="Bientôt. Dans la vraie application, ce lieu apparaîtrait seulement une fois prêt."'}>${DESS[k]}<span>${n}</span></button>`}).join('')+barre('','Mon royaume')},
+ chemin(p=pays(),titre='Les sons',cur=pos){
+  const pas=ipad?165:142,tete=ipad?150:110,items=plat(p),n=items.length,L=Math.max(tete+n*pas+130,ipad?W:H),h=ipad?W:H;
+  const pt=k=>{const a=tete+k*pas+(ipad?0:0),c=ipad?H*.5+Math.sin(k*1.15)*H*.17:W*.5+Math.sin(k*1.15)*W*.25;return ipad?[a,c]:[c,a]};
+  let k0=0,fonds='',noms='';
+  p.forEach(([nom,c,it,d],i)=>{const a=i?tete+k0*pas-pas/2:0,b=i==p.length-1?L:tete+(k0+it.length)*pas-pas/2;
+   fonds+=ipad?`<path d="M${a} ${H*.13}q${(b-a)*.25} -50 ${(b-a)*.5} 0T${b} ${H*.13}V${H}H${a}Z" fill="${c}"/><path d="M${a} ${H*.86}q${(b-a)/2} -60 ${b-a} 0V${H}H${a}Z" fill="#ffffff70"/>${sapin(a+60,H*.17,1.3)}${sapin(b-50,H*.76,1.6)}`:`<path d="M0 ${a}q${W/2} ${i?44:0} ${W} 0V${b+50}H0Z" fill="${c}"/>${sapin(36,a+80,1.1)}${sapin(W-34,b-90,1.2)}`;
+   noms+=`<div class="nom" style="${ipad?`left:${a+100}px;top:${H*.14+12}px`:`${Math.sin(k0*1.15)>0?'left':'right'}:14px;top:${a+18}px`}">${nom}</div>`+`<div style="position:absolute;${ipad?`left:${(a+b)/2-20}px;top:${H*.79}px`:`left:${Math.sin((k0+1)*1.15)>0?12:W-116}px;top:${tete+(k0+1)*pas-52}px`}">${perso(d)}</div>`;k0+=it.length});
+  const T=items.map((_,k)=>pt(k));let tr=`M${T[0]}`;for(let k=1;k<n;k++){const[a,b]=T[k-1],[c,d]=T[k];tr+=ipad?`C${(a+c)/2} ${b} ${(a+c)/2} ${d} ${c} ${d}`:`C${a} ${(b+d)/2} ${c} ${(b+d)/2} ${c} ${d}`}
+  const mw=ipad?L:W,mh=ipad?H:L,[cx,cy]=T[Math.min(cur,n-1)],nb=titre!='Les sons';
+  const bout=k=>{const s=items[k],e=k<cur?'fait':k==cur?'ici':'loin';return `<button class="noeud ${e} ${s=='L'?'livre':''}" style="left:${T[k][0]}px;top:${T[k][1]}px" aria-label="${s=='L'?'Histoire':s}" ${nb?'data-dit="Même rangement, avec les jeux de nombres à inventer."':e=='loin'?'data-dit="Pas encore : elle avance pas à pas. Un parent peut ouvrir ce son."':s=='L'?'data-va="jeu:histoire"':`data-va="son:${s}"`}>${s=='L'?I.livre:s}${e=='fait'?'<i>★★★</i>':''}</button>`};
+  return `<div class="e" style="background:linear-gradient(#a9b8ee,#ffe3d3)"><div class="defile" data-c="${ipad?cx-W/2:cy-(H-88)/2}"><div class="monde" style="width:${mw}px;height:${mh}px"><svg width="${mw}" height="${mh}">${fonds}<path d="${tr}" fill="none" stroke="#b9aede" stroke-width="38" stroke-linecap="round" transform="translate(0 6)"/><path d="${tr}" fill="none" stroke="#fffdf8" stroke-width="34" stroke-linecap="round"/></svg>${noms}${items.map((_,k)=>bout(k)).join('')}${fille(96,`left:${cx+(ipad?-48:cx>W/2?-166:68)}px;top:${cy-(ipad?172:6)}px`)}</div></div></div>${barre('carte',titre)}<button class="jouer suite" ${nb?'data-dit="Même rangement, avec les jeux de nombres à inventer."':`data-va="${ici()=='L'?'jeu:histoire':'son:'+ici()}"`}>${I.play}Jouer</button>`},
+ nombres(){return V.chemin(NOMB,'Les chiffres',3)},
+ son(s){const cour=s==ici(),pf=cour?porte:3,m=ipad?`left:70px;right:70px;top:300px;bottom:0;grid-template-columns:repeat(3,1fr)`:`left:40px;right:40px;top:236px;bottom:26px;grid-template-rows:repeat(3,minmax(0,1fr));gap:14px`;
+  return `<div class="e" style="background:linear-gradient(#a9b8ee,#ffe3d3)"><svg width="${W}" height="${H}" style="position:absolute"><path d="M${W*.04} ${ipad?230:200}h${W*.92}v${H}H${W*.04}Z" fill="#cdbff0"/>${Array.from({length:ipad?13:7},(_,i)=>`<path d="M${W*.04+i*W*.92/(ipad?12.5:6.5)} ${ipad?232:202}h${W*.92/(ipad?25:13)}v-26h-${W*.92/(ipad?25:13)}Z" fill="#cdbff0"/>`).join('')}</svg><div style="position:absolute;left:0;right:0;top:${ipad?92:84}px;text-align:center;font-weight:700;font-size:${ipad?112:82}px;line-height:1;color:var(--son)"><span style="background:var(--neige);border-radius:36px;padding:8px 44px 12px;display:inline-block">${s}</span></div><div class="portes" style="${m}">${JEUX3.map(([n,d,p],i)=>`<button class="porte ${i<pf?'fait':i==pf?'ici':''}" ${ipad?'':'style="border-radius:28px;border-bottom:10px solid #f0e8ff;padding:4px"'} ${i<=pf?`data-va="jeu:${s}"`:'data-dit="Cette porte s\'ouvre après la précédente."'}>${perso(p)}<span>${n}<br><small>${d}</small></span></button>`).join('')}</div></div>${barre('chemin','')}`},
+ jeu(s){const h=s=='histoire';return `<div class="jeu">${perso(h?LIV[Math.min(2,LIV.length-1)]:s=='ch'?'vache':'loulou')}<div class="gros">${h?'une <span style="color:var(--son)">voile</span>':s=='ch'?'va<span style="color:var(--son)">che</span>':`<span style="color:var(--son)">${s}</span>`}</div><p>Ici, ${h?"l'histoire":'les jeux'} comme aujourd'hui : syllabe par syllabe, puis tout le mot, avec le micro.</p><button class="jouer" data-fini="${s}">${I.play}C'est lu !</button></div>${barre('*','')}`},
+ coupe(){const R=[['Les sons','bibli:sons','#ffd9e4',['doudou','chou']],['Les histoires','bibli:livres','#d9e6c8',['L','L','L']],['La musique','bibli:musique','#fbe3b9',['mouche','étoile']],['Les jeux','bibli:jeux','#cfe3f6',['moto','chat']],['La garde-robe','','#e3d3f5',['F','bijou']]];
+  const x0=ipad?150:24,w=ipad?724:W-48,y0=ipad?210:220,hh=H-y0-14;
+  const G=ipad?[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.34,.5],[.34,.5,.33,.5],[.67,.5,.33,.5]]:[[0,0,1,.26],[0,.26,1,.24],[0,.5,.5,.25],[.5,.5,.5,.25],[0,.75,1,.25]];
+  return `<div class="e">${paysage()}<svg width="${W}" height="${H}" style="position:absolute"><path d="M${x0-26} ${y0+4}L${W/2} ${ipad?70:92}L${x0+w+26} ${y0+4}Z" fill="#c8195f"/><path d="M${W/2} ${ipad?70:92}l-70 ${ipad?26:44}q70 30 140 0Z" fill="#fffdf8"/><path d="M${x0-26} ${y0+4}h${w+52}v-12h-${w+52}Z" fill="#8b0f41"/></svg>${R.map(([n,v,c,d],i)=>{const g=G[i];return `<button class="piece" style="left:${x0+g[0]*w}px;top:${y0+g[1]*hh}px;width:${g[2]*w}px;height:${g[3]*hh}px;background:${c}" ${v?`data-va="${v}"`:'data-dit="Ici, elle habille la princesse avec ses cadeaux."'}><div>${d.map(p=>p=='L'?`<span style="background:none;padding:0;width:64px">${I.livre}</span>`:p=='F'?`<svg width="100" height="120"><use href="#princesse"/></svg>`:perso(p)).join('')}</div><span>${n}</span></button>`}).join('')}</div>${barre('carte','Le château des sons')}`},
+ bibli(q){const T={sons:'Les sons',livres:'Les histoires',musique:'La musique',jeux:'Les jeux',tous:'Mes sons',contes:'Mes histoires'}[q],ret=prop==2?'jour':'coupe',liv=q=='livres'||q=='contes';let k=-1;
+  const corps=liv?`<div class="grille" style="grid-template-columns:repeat(${ipad?3:2},1fr)">${pays().map((r,i)=>{let fin=pays().slice(0,i+1).flatMap(x=>x[2]).length-1;const e=fin<pos?'fait':fin==pos||(!plein&&i<2)?'ici':'loin';return `<button class="carte livre-c ${e}" style="min-height:190px" ${e=='loin'?`data-dit="Ce livre s'ouvre quand elle connaît ses sons."`:'data-va="jeu:histoire"'}>${perso(r[3])}${r[0]}<span style="font-weight:400;font-size:17px">${r[2].filter(x=>x!='L').join(' · ')}</span></button>`}).join('')}</div>`
+  :`<div class="grille" style="grid-template-columns:repeat(${ipad?7:4},1fr)">${plat(pays()).map(s=>{k++;if(s=='L')return'';const e=etat(k);return `<button class="brique ${e}" ${e=='loin'?'data-dit="Pas encore : elle avance pas à pas."':`data-va="jeu:${s}"`}>${s}${e=='fait'?'<i>★★★</i>':''}</button>`}).join('')}</div>`;
+  return `<div class="e" style="background:${liv?'#d9e6c8':q=='musique'?'#fbe3b9':q=='jeux'?'#cfe3f6':'#ffd9e4'}"><div class="defile">${corps}</div></div><div style="position:absolute;left:0;right:0;top:0;height:88px;background:${liv?'#d9e6c8':q=='musique'?'#fbe3b9':q=='jeux'?'#cfe3f6':'#ffd9e4'}"></div>${barre(ret,T)}`},
+ jour(){const p=plat(pays()).slice(0,pos).filter(x=>x!='L'),rev=p[p.length-1]||'ou',S=[['Je révise',`<b style="font-size:52px;line-height:1.3">${rev}</b>`],['Je découvre',`<b style="font-size:52px;line-height:1.3;color:var(--son)">${sonIci()}</b>`],['Je joue',perso('moto')],['Mon histoire',perso('voile')]],fini=jour>3;
+  return `<div class="e">${paysage()}${fille(ipad?250:170,ipad?`left:110px;bottom:240px`:`left:${W/2-85}px;top:96px`)}<div style="position:absolute;${ipad?'left:400px;top:190px;width:530px':'left:24px;right:24px;top:310px;text-align:center'}"><h2 style="font-size:${ipad?44:30}px">${fini?'Bravo, à demain !':"L'aventure du jour"}</h2><button class="jouer" style="margin:${ipad?22:12}px ${ipad?0:'auto'} 0;${ipad?'min-height:104px;font-size:38px;padding:0 54px 0 44px':''}" data-va="${fini?'bibli:contes':jour==3?'jeu:histoire':'jeu:'+(jour==0?rev:sonIci())}">${I.play}${fini?'Relire une histoire':'Jouer'}</button></div>
+  <div style="position:absolute;left:24px;right:24px;bottom:${ipad?28:22}px;display:grid;grid-template-columns:repeat(${ipad?4:2},1fr);gap:16px">${S.map(([n,d],i)=>`<div class="carte ${i<jour?'fait':i==jour?'ici':'loin'}" style="height:${ipad?186:124}px;${ipad?'':'font-size:18px;overflow:hidden'}">${ipad?d:d.replace('class="deco"','class="deco" style="width:76px;height:76px"')}${n}</div>`).join('')}</div></div>
+  <div style="position:absolute;z-index:5;${ipad?'right:18px;top:96px':'left:18px;top:96px;'};display:grid;gap:12px"><button class="rond" data-va="bibli:tous" aria-label="Mes sons"><b style="font-size:24px">ou</b></button><button class="rond" data-va="bibli:contes" aria-label="Mes histoires">${I.livre}</button></div>${barre('carte','Les sons')}`}
+};
+const ACC=['chemin','coupe','jour'];
+const TXT=[['Le chemin','Elle avance sur un chemin de neige, un son après l\'autre. L\'histoire est une étape du chemin : elle arrive après les sons qu\'elle utilise.',['Un seul grand bouton : Jouer','Elle voit ses progrès','30 sons ou plus tiennent, il suffit de faire défiler'],['Il faut tracer un bon ordre des sons'],'C\'est celle que je choisirais.'],
+['Les pièces du château','Le château est ouvert, comme une maison de poupée. Chaque pièce a son genre de jeu, et les histoires ont leur bibliothèque.',['Très joli à explorer','Les histoires sont toutes au même endroit'],['Elle choisit une pièce, puis un son : deux choix avant de jouer','Elle peut éviter ce qui est difficile'],''],
+["L'aventure du jour",'Le jeu prépare une petite séance en quatre temps : réviser, découvrir, jouer, lire une histoire. Tout le reste est rangé dans deux petits boutons.',['Rien à choisir','La révision est automatique','Un début et une fin clairs'],['Moins de liberté','Elle voit moins le chemin parcouru'],'']];
+function dit(t){clearTimeout(minuteur);$('#dit')?.remove();const d=document.createElement('div');d.id='dit';d.setAttribute('role','status');d.textContent=t;E.append(d);minuteur=setTimeout(()=>d.remove(),3500)}
+function peint(){[W,H]=ipad?[1024,748]:[390,760];clearTimeout(minuteur);const[n,a]=vue;E.style.width=W+28+'px';E.style.height=H+28+'px';E.className=ipad?'':'tel';E.innerHTML=V[n](...(a?[a]:[]));
+ const d=E.querySelector('.defile[data-c]');if(d){d[ipad?'scrollLeft':'scrollTop']=+d.dataset.c}taille()}
+function taille(){const c=$('#cale'),l=c.parentNode.clientWidth-(innerWidth>900?328:0),z=Math.min(1,l/(W+28),Math.max(520,innerHeight*.86)/(H+28));c.style.width=(W+28)*z+'px';c.style.height=(H+28)*z+'px';E.style.transform=`scale(${z})`}
+function cadre(){const b=(o,s)=>o.map(([t,on,k])=>`<button aria-pressed="${on}" data-r="${k}">${t}</button>`).join('');
+ $('#props').innerHTML=b(TXT.map((t,i)=>[t[0],prop==i,'p'+i]));$('#app').innerHTML=b([['iPad',ipad,'i1'],['Téléphone',!ipad,'i0']]);$('#qte').innerHTML=b([['3 sons',!plein,'q0'],['Tout le CP',plein,'q1']]);
+ const t=TXT[prop],u=l=>`<ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`;$('#texte').innerHTML=`<h2>${t[0]}</h2><p>${t[1]}</p><h3>Ce que j'aime</h3>${u(t[2])}<h3>Le point faible</h3>${u(t[3])}${t[4]?`<h3>${t[4]}</h3>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{r,va,dit:m,fini}=b.dataset;
+ if(r){const v=+r[1];if(r[0]=='p'){prop=v;debut();vue=[ACC[v]]}else if(r[0]=='i')ipad=!!v;else{plein=!!v;debut();vue=[ACC[prop]]}cadre();peint();document.querySelector(`[data-r="${r}"]`).focus({preventScroll:true})}
+ else if(va){vue=va=='*'?[ACC[prop]]:va.split(':');peint()}
+ else if(fini){if(prop==2)jour++;else if(prop==0){if(fini=='histoire'){if(ici()=='L')pos++}else if(fini==ici()&&++porte>2){pos++;porte=0}else if(fini==ici()){vue=['son',fini];return peint()}}vue=[ACC[prop]];peint()}
+ else if(m)dit(m)});
+addEventListener('resize',taille);
+debut();cadre();peint();
+}</script></body></html>
