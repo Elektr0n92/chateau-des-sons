@@ -25,8 +25,15 @@ const INVENTES = {
   doudou: [['doux', 'doux'], ['da dis dos du dé de', 'da dis dos du dé de']],
   coucou: [['coup', 'coup'], ['cas qui co cul que', 'cas qui co cul que']],
   caribou: [['cas', 'riz', 'bout'], ['co qui coup cul', 'rat rot roux rue ré', 'bas bi beau bu bé']],
-  cheval: [['che', 'val'], ['chat chaud chou', 'vol ville va vous vu vie veut']],
+  cheval: [['che', 'val'], ['chat chaud', 'vol ville va vous vu vie veut']],
   étoile: [['et', 'toile'], ['a ou y', 'tout tôle étole tous']],
+  // Syllabe finale en « e », dite à part : « va… che », « voi… le ».
+  vache: [['va', 'che'], ['vu vos vie vous', 'chie chat']],
+  mouche: [['mou', 'che'], ['mot mue ma mis', 'chie chat']],
+  bouche: [['bout', 'che'], ['beau bu bas bi', 'chie chat']],
+  douche: [['doux', 'che'], ['dos du da dis', 'chie chat']],
+  poire: [['poids', 're'], ['beau peu pas pis', 'riz rat rue']],
+  voile: [['voix', 'le'], ['vu vos va vie', 'lit la lu']],
   voiture: [['voix', 'turent'], ['va vie vos vous vue', 'ta tee tôt tout tu te tard tour']],
 };
 // Autres mots du jeu et syllabes courantes, communs à toutes les écoutes.
@@ -36,7 +43,7 @@ const COMMUNS = 'lama moto ami mou loulou bijou doudou coucou caribou chou chat 
 function grammaire(mot, art = '') {
   const [justes, autres] = INVENTES[mot] || [[], []];
   const suites = autres.flatMap((l, i) => l.split(' ').map(x => justes.map((s, k) => (k === i ? x : s)).join(' ')));
-  const proches = [mot, ...PIEGES[mot].split(' '), justes.join(' '), ...suites].filter(Boolean);
+  const proches = [mot, ...PIEGES[mot].split(' '), justes.join(' '), ...(mot === 'voiture' ? ['voix tu re', 'voix ti re', 'va tu re'] : []), ...suites].filter(Boolean);
   return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...COMMUNS.split(' ')])].concat('[unk]');
 }
 
@@ -83,26 +90,31 @@ const Ecoute = {
 
   // Écoute un mot sur le flux du micro. Renvoie { verdict, entendu } :
   // 'bon', 'autre' (autre chose lu), 'doute' (pas assez sûr pour juger), 'rien' ou 'panne'.
-  // S'arrête dès que le mot est reconnu, 1,8 s après une autre réponse, ou après 10 s de silence.
+  // Un enfant déchiffre lentement : tant que les syllabes entendues sont justes, on lui laisse 6 s pour dire la suivante.
+  // S'arrête dès que le mot est complet, 2,5 s après une autre réponse, ou après 10 s de silence.
   ecouter(mot, ctx, flux, surNiveau = () => {}, art = '') {
     return new Promise(res => {
       let r, source, relais, horloge, fini = false, finVoix = 0, fort = 0;
-      const textes = [], conf = [], debut = performance.now();
+      const entendus = [], debut = performance.now();
+      let lu = { fini: false, debut: false, sur: 0 };
       const finir = v => {
         if (fini) return;
         fini = true; clearInterval(horloge); this.arret = null; surNiveau(0);
         try { source?.disconnect(); relais?.disconnect(); r?.remove(); } catch { /* déjà arrêté */ }
-        const sur = conf.length ? Math.min(...conf) : 0;
-        if ((v === 'autre' && sur < .7) || (v === 'bon' && sur < .6)) v = 'doute'; // hésitation : ni bravo, ni faute
-        res({ verdict: v, entendu: textes.join(' ').replaceAll('[unk]', '?') });
+        // Hésitation du moteur, ou mot juste mais inachevé : ni bravo, ni faute.
+        if (v === 'autre' && (lu.fini || lu.debut || !entendus.length || Math.min(...entendus.map(e => e.sur)) < .7)) v = 'doute';
+        res({ verdict: v, entendu: entendus.map(e => e.mot).join(' ').replaceAll('[unk]', '?') });
       };
       this.arret = () => finir('rien');
       try {
         r = new this.modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot, art))); r.setWords(true);
         r.on('result', e => {
           if (fini || !e.result.text) return;
-          textes.push(e.result.text); (e.result.result || []).forEach(m => conf.push(m.conf));
-          if (memeMot(textes.join(' '), mot)) finir('bon');
+          entendus.push(...(e.result.result || []).map((m, i, l) => ({ mot: m.word, sur: m.conf, duree: m.end - m.start, lie: !!i && m.start - l[i - 1].end < .1 })));
+          lu = suivre(entendus, mot);
+          // Une syllabe seule est plus dure à reconnaître qu'un mot : la moyenne peut être plus basse s'il y a plusieurs morceaux.
+          if (lu.fini && lu.sur >= (entendus.length > 1 ? .4 : .55)) finir('bon');
+          else if (art && entendus.at(-1)?.mot === art) lu.debut = true; // « une… », le mot arrive
         });
         relais = ctx.createScriptProcessor(4096, 1, 1); // ancien, mais accepté par tous les iPad
         relais.onaudioprocess = e => {
@@ -116,9 +128,9 @@ const Ecoute = {
       } catch (e) { console.warn('Écoute en panne :', e); return finir('panne'); }
       horloge = setInterval(() => {
         const t = performance.now();
-        if (textes.length && t - finVoix > 1800) finir('autre');
-        else if (!textes.length && fort > 1 && t - finVoix > 3500) finir('autre');
-        else if (t - debut > 20000 || (!fort && t - debut > 10000)) finir(textes.length || fort > 1 ? 'autre' : 'rien');
+        if (entendus.length && t - finVoix > (lu.debut && !lu.fini ? 6000 : 2500)) finir('autre');
+        else if (!entendus.length && fort > 1 && t - finVoix > 4500) finir('autre');
+        else if (t - debut > 30000 || (!fort && t - debut > 10000)) finir(entendus.length || fort > 1 ? 'autre' : 'rien');
       }, 100);
     });
   },

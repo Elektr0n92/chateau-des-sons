@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 12; // le même numéro que dans sw.js
+const VERSION = 13; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -160,21 +160,33 @@ function attendreVoix(surNiveau) {
 const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g, 'i').replace(/(.)\1/g, '$1')
   .replace(/(.)[stxpdz]+$/, '$1').replace(/(..)e$/, '$1');
 const sansAccent = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-function memeMot(entendu, mot) {
-  const e = sansAccent(entendu).split(/[^a-z]+/).filter(Boolean).map(sonner);
-  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join(''));
-  const cible = syl.join('');
-  const coupures = new Set([0]); syl.reduce((n, x) => (coupures.add(n + x.length), n + x.length), 0);
-  return e.some((_, i) => {
-    let suite = '';
-    for (let k = i; k < e.length; k++) {
-      if (!coupures.has(suite.length)) return false; // « bi jo u » : le son « ou » a été séparé
-      suite += e[k];
-      if (suite === cible) return true;
-      if (!cible.startsWith(suite)) return false;
+const sonDe = t => sansAccent(t).split(/[^a-z[\]]+/).filter(Boolean).map(sonner).join('');
+// Ce que le moteur écrit pour une syllabe dite seule, mesuré sur des lectures découpées : { mot: { entendu: [de la syllabe, à la syllabe] } }
+const PAREILS = { voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
+// Plus bref que cela, ce n'est que la première syllabe : « mo » seul était pris pour « moto ».
+const DUREE_MIN = { moto: .5, loulou: .5, doudou: .5 };
+// Suit les syllabes dans ce qui a été entendu, même dites lentement, une par une, ou reprises (« lou… lou », « mo… moto »).
+// entendus : [{ mot, sur, duree, lie : enchaîné au mot d'avant, « une moto » }]. Renvoie { fini : tout le mot est lu, debut : c'est juste jusqu'ici, sur : confiance moyenne }.
+function suivre(entendus, mot) {
+  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('')).filter(Boolean), n = syl.length;
+  const morceaux = (k, l) => {
+    const t = entendus.slice(k, k + l).map(e => e.mot).join(' '), r = [], pareil = PAREILS[mot]?.[t];
+    if (pareil) r.push(pareil);
+    if (l === 1) for (let i = 0; i < n; i++) for (let j = i; j < n; j++) if ([sonDe(t), sonDe(t).replace(/^([^aeiouy]+)e$/, '$1')].includes(syl.slice(i, j + 1).join('')))
+      r.push(!entendus[k].lie && n > 1 && j - i === n - 1 && entendus[k].duree < (DUREE_MIN[mot] || 0) ? [0, 0] : [i, j]);
+    return r;
+  };
+  const res = { fini: false, debut: false, sur: 0 };
+  const avancer = (k, lue, depart) => {
+    if (k === entendus.length) {
+      if (lue < n - 1) { res.debut = true; return; }
+      const u = entendus.slice(depart); res.fini = true; res.sur = Math.max(res.sur, u.reduce((s, e) => s + e.sur, 0) / u.length);
+      return;
     }
-    return false;
-  });
+    for (const l of [1, 2]) if (k + l <= entendus.length) for (const [i, j] of morceaux(k, l)) if (i <= lue + 1) avancer(k + l, j, depart);
+  };
+  entendus.forEach((_, k) => avancer(k, -1, k));
+  return res;
 }
 
 /* ---------- Écrans ---------- */

@@ -7,7 +7,7 @@ const SONS = {
   "la": "la.mp3",
   "ma": "ma.mp3",
   "mo": "mo.mp3",
-  "to": "to.mp3",
+  "to": "to-2.mp3",
   "mi": "mi.mp3",
   "lou": "lou.mp3",
   "lo": "lo.mp3",
