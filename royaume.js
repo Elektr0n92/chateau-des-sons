@@ -64,8 +64,6 @@ const PORTES = [['Découvrir', 'loulou', 0, 3], ["S'entraîner", 'mouche', 3, 5]
 const LIVRE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 9q12-5 19 2 7-7 19-2v29q-12-4-19 3-7-7-19-3Z" fill="#c8195f"/><path d="M9 11q9-3 14 3v23q-6-5-14-3ZM39 11q-9-3-14 3v23q6-5 14-3Z" fill="#fffdf8"/><path d="M12 18q5-1 8 2M12 24q5-1 8 2M36 18q-5-1-8 2M36 24q-5-1-8 2" stroke="#b9aede" stroke-width="2" fill="none"/></svg>';
 const SUITE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17L21 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
-const NEIGE = `<div class="neige" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--t:${8 + (i * 7) % 9}s;--r:${-(i * 13) % 17}s;--g:${5 + (i * 5) % 7}px"></i>`).join('')}</div>`;
-
 const reussie = e => !!etat.faits[e.id];
 const plein = i => LECONS[i].etapes.every(reussie);
 const ouvert = i => i === 0 || !!etat.toutOuvert || LECONS[i].etapes.some(reussie) || plein(i - 1);
@@ -134,13 +132,13 @@ function accueil() {
   const ici = neuf ? etat.lecon : ou;
   app.innerHTML = `<div class="accueil"><div class="monde">${LECONS.map((l, i) => {
     const r = ROYAUMES[i], jeux = l.etapes.filter(e => e.jeu !== 'conte'), conte = l.etapes.find(e => e.jeu === 'conte'), finis = jeux.every(reussie);
-    return `<section class="terre" data-l="${i}" aria-label="${r.nom}" style="--sol:${r.sol};--loin:${r.loin};--ciel-r:${r.ciel}"><div class="lointain"></div><div class="sol-r"></div>${i ? '' : NEIGE}
+    return `<section class="terre" data-l="${i}" aria-label="${r.nom}" style="--sol:${r.sol};--loin:${r.loin};--ciel-r:${r.ciel}"><div class="lointain"></div><div class="sol-r"></div>
       <svg class="chemin" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-1 72C10 72 14 66 25 66S62 74 76 66 92 72 101 72"/><path d="M-1 71C10 71 14 65 25 65S62 73 76 65 92 71 101 71"/></svg>
       <div class="panneau"><b>${r.nom}</b><i></i></div>
       ${libre(i) ? `<button class="noeud ${finis ? 'fait' : ''} ${!neuf && i === ou && suite !== conte ? 'ici' : ''}" data-son="${i}" style="left:25%;top:65%" aria-label="Le son ${l.son}">${l.son}</button>
       <button class="noeud livre ${reussie(conte) ? 'fait' : ''} ${livreOuvert(l) ? '' : 'loin'} ${!neuf && i === ou && suite === conte ? 'ici' : ''}" data-livre="${i}" style="left:76%;top:65%" aria-label="L'histoire">${LIVRE}</button>` : ''}
       ${!neuf && i === ou ? `<button class="heroine" style="left:${suite === conte ? 86 : 15}%" aria-label="Écouter la princesse">${PRINCESSE}</button>` : ''}
-      ${libre(i) ? '' : `<button class="brume" data-brume="${i}" aria-label="Un royaume dans la brume"><i></i><i></i><i></i><b>?</b></button>`}</section>`;
+      ${libre(i) ? '' : `<button class="brume" data-brume="${i}" aria-label="Un royaume dans la brume"><b>?</b></button>`}</section>`;
   }).join('')}</div>
     <div class="haut"><h1>Le château des sons</h1><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
     ${neuf ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
@@ -154,6 +152,9 @@ function accueil() {
     });
     vie(t, n); if (n === 8) poserChateau(t, i);
   });
+  // Seul le royaume à l'écran est dessiné : iPhone et iPad ferment une page trop lourde.
+  const oeil = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('vue', x.isIntersecting)), { root: monde, rootMargin: '0px -2px' });
+  terres.forEach(t => oeil.observe(t)); terres[ici].classList.add('vue');
   const montrer = (i, doux) => monde.scrollTo({ left: terres[i].offsetLeft + (i === ou && suite.jeu === 'conte' && !neuf ? terres[i].offsetWidth - monde.clientWidth : 0), behavior: doux ? 'smooth' : 'instant' });
   let large = monde.clientWidth; montrer(ici);
   new ResizeObserver(() => { if (moi !== partie || large === monde.clientWidth) return; large = monde.clientWidth; const b = $('.lumiere'); b ? b.scrollIntoView({ inline: 'center' }) : montrer(ici); }).observe(monde); // appareil tourné

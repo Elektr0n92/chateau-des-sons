@@ -126,9 +126,6 @@ h1, h2, p { margin: 0; }
 @keyframes respire { 50% { transform: scale(1.015, .985); } }
 @keyframes parle { 50% { transform: translateY(-3%) rotate(1.500deg); } }
 
-.neige { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.neige i { position: absolute; top: -12px; width: var(--g); height: var(--g); border-radius: 50%; background: #fff; opacity: .85; animation: tombe var(--t) linear var(--r) infinite; }
-@keyframes tombe { to { transform: translate(30px, 105vh); } }
 .effets { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 .effets i { position: absolute; background: var(--c); }
 .eclat { left: 50%; top: 42%; width: 14px; height: 14px; border-radius: 3px; animation: eclat .9s ease-out both; }
@@ -302,7 +299,7 @@ h1, h2, p { margin: 0; }
 .conte .ecoute.mot-entier { background: var(--son); }
 @media (max-height: 460px) { .plateau.conte { flex-direction: row; } .conte .lecture { flex-direction: column; min-width: 34%; gap: 6px; padding: 8px 14px; } .conte .mot { font-size: min(calc(26vw / (var(--n) * .78)), 18vh); } .conte .ecoute { width: 50px; height: 50px; padding: 12px; } }
 
-@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } .perso::before { display: none; } .neige, .effets { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } .perso::before { display: none; } .effets { display: none; } }
 
 /* ---------- Le royaume : l'accueil ---------- */
 .accueil { position: absolute; inset: 0; overflow: hidden; background: #eef0fa; --l: 100vw; --u: calc(min(var(--l), 150vh) / 1000); }
@@ -320,9 +317,9 @@ h1, h2, p { margin: 0; }
 .jouer { position: absolute; z-index: 3; right: max(20px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; border-radius: 40px; font-size: 1.6rem; min-height: 72px; padding: 0 32px 4px 24px; }
 .jouer svg { width: 32px; height: 32px; }
 .terre { position: relative; flex: none; width: var(--l); height: 100%; overflow: hidden; background: linear-gradient(#d9dcee, #f1f1f8 38%, #fffdf8 38.100%, #f3f1fa); }
-.lointain, .sol-r { position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, #0000, #000 3%, #000 97%, #0000); mask-image: linear-gradient(90deg, #0000, #000 3%, #000 97%, #0000); }
-.lointain::before { content: ''; position: absolute; inset: 0 0 60%; background: linear-gradient(var(--ciel-r), #fdf1e4); opacity: var(--vie, 0); transition: opacity 1.500s; }
-.sol-r { top: 38%; background: radial-gradient(60% 34% at 22% 0, var(--loin) 98%, #0000), radial-gradient(70% 26% at 80% 0, var(--loin) 98%, #0000), linear-gradient(var(--sol), var(--sol)); opacity: calc(var(--vie, 0) * .85 + .02); transition: opacity 1.500s; }
+.lointain, .sol-r { position: absolute; inset: 0; pointer-events: none; }
+.lointain::before { content: ''; position: absolute; inset: 0 0 60%; background: linear-gradient(var(--ciel-r), #fdf1e4); opacity: var(--vie, 0); }
+.sol-r { top: 38%; background: radial-gradient(60% 34% at 22% 0, var(--loin) 98%, #0000), radial-gradient(70% 26% at 80% 0, var(--loin) 98%, #0000), linear-gradient(var(--sol), var(--sol)); opacity: calc(var(--vie, 0) * .85 + .02); }
 .chemin { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
 .chemin path { fill: none; stroke: #b9aede; stroke-width: calc(var(--u) * 46); vector-effect: non-scaling-stroke; }
 .chemin path + path { stroke: #fffdf8; stroke-width: calc(var(--u) * 40); }
@@ -334,9 +331,8 @@ h1, h2, p { margin: 0; }
 .noeud.loin svg { opacity: .45; }
 .noeud.livre { border-radius: 26%; }
 .noeud.livre svg { width: 62%; height: 62%; }
-.noeud.ici { background: var(--son); color: #fff; box-shadow: 0 8px 0 #8b0f41, 0 0 0 10px #ffffffa0; animation: palpite 1.800s ease-in-out infinite; }
+.noeud.ici { background: var(--son); color: #fff; box-shadow: 0 8px 0 #8b0f41, 0 0 0 10px #ffffffa0; }
 .noeud.livre.ici { background: var(--lumiere); box-shadow: 0 8px 0 #d79d1c, 0 0 0 10px #ffffffa0; }
-@keyframes palpite { 50% { transform: translate(-50%, -50%) scale(1.080); } }
 .terre .heroine { position: absolute; z-index: 67; top: 65%; transform: translate(-50%, -72%); width: calc(var(--u) * 90 + 24px); aspect-ratio: 200/240; background: none; padding: 0; }
 .terre .heroine svg { width: 100%; height: 100%; }
 .objet { position: absolute; width: calc(var(--u) * var(--t)); height: calc(var(--u) * var(--t)); transform: translateX(-50%); pointer-events: none; background: none; padding: 0; }
@@ -346,7 +342,7 @@ h1, h2, p { margin: 0; }
 .nait > svg { animation: pousse 1.100s cubic-bezier(.3, 1.500, .5, 1) var(--retard, 0s) both; }
 [class^="fond-"].nait { animation: parait 2s both; }
 @keyframes parait { from { opacity: 0; } }
-.fond-aurore { position: absolute; inset: 0 0 60%; background: linear-gradient(100deg, #0000 8%, #7ff0c8 22%, #0000 36%, #b08cf5 50%, #0000 62%, #7fd9f0 76%, #0000 92%); opacity: .8; -webkit-mask-image: linear-gradient(#0000, #000 45%, #0000 95%); mask-image: linear-gradient(#0000, #000 45%, #0000 95%); }
+.fond-aurore { position: absolute; inset: 0 0 60%; background: linear-gradient(100deg, #0000 8%, #7ff0c8 22%, #0000 36%, #b08cf5 50%, #0000 62%, #7fd9f0 76%, #0000 92%); opacity: .8; }
 .fond-mer { position: absolute; left: 0; right: 0; top: 33%; height: 17%; background: linear-gradient(#2b7fa8, #62bfdc 80%, #e9f8fb); }
 .terre:has(.fond-mer) .sol-r { top: 49%; }
 .terre .perso { font-size: calc(var(--u) * var(--t)); }
@@ -355,17 +351,11 @@ h1, h2, p { margin: 0; }
 .etiquette { position: absolute; z-index: 90; transform: translateX(-50%); display: flex; background: var(--neige); border-radius: 18px; padding: 2px 16px; font-weight: 700; font-size: clamp(1.8rem, 5vw, 2.800rem); line-height: 1.3; box-shadow: 0 4px 0 var(--ombre); animation: pop .3s ease-out; pointer-events: none; }
 .etiquette .syl { padding: 0; }
 .lumiere { position: absolute; z-index: 95; width: 120px; height: 120px; margin: -60px; border-radius: 50%; padding: 0; font-size: 3.200rem; line-height: 1; color: #fff; background: radial-gradient(#ffd35c 30%, #ffd35c88 52%, #0000 70%); animation: palpite-l 1.100s ease-in-out infinite; }
-.lumiere span { display: block; filter: drop-shadow(0 2px 0 #a86d00); }
+.lumiere span { display: block; text-shadow: 0 2px 0 #a86d00; }
 @keyframes palpite-l { 50% { transform: scale(1.250); } }
-.brume { position: absolute; inset: 0; z-index: 80; background: #eceaf6; overflow: hidden; padding: 0; transition: opacity 1.800s; }
-.brume i { position: absolute; width: 90%; height: 44%; border-radius: 50%; background: #fff; opacity: .75; filter: blur(18px); transition: transform 2.200s; }
-.brume i:nth-child(1) { left: -20%; top: 22%; }
-.brume i:nth-child(2) { left: 34%; top: 40%; }
-.brume i:nth-child(3) { left: 4%; top: 66%; }
+.brume { position: absolute; inset: 0; z-index: 80; background: radial-gradient(50% 26% at 25% 40%, #fff, #fff0), radial-gradient(50% 24% at 78% 58%, #fff, #fff0), radial-gradient(56% 24% at 45% 84%, #fff, #fff0), #eceaf6; overflow: hidden; padding: 0; transition: opacity 1.800s; }
 .brume b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 5rem; color: #a99fd0; }
 .brume.partie-la { opacity: 0; }
-.brume.partie-la i { transform: translateX(-70%); }
-.brume.partie-la i:nth-child(2) { transform: translateX(80%); }
 .objet g { transform-box: fill-box; transform-origin: 50% 100%; }
 .danse { animation: balance 4s ease-in-out infinite; }
 .objet .tourne-d { transform-box: view-box; transform-origin: 100px 74px; animation: tourne 7s linear infinite; }
@@ -377,6 +367,14 @@ h1, h2, p { margin: 0; }
 @keyframes balance { 0%, 100% { transform: rotate(-1.500deg); } 50% { transform: rotate(2deg); } }
 @keyframes plie { to { transform: scaleX(.45); } }
 @keyframes luit { 50% { opacity: .15; } }
+
+/* Ne dessiner que ce qui se voit, et n'animer que ce qu'on touche : un iPhone ferme la page si elle est trop lourde. */
+.terre:not(.vue) > * { display: none; }
+.terre .perso:not(.joue) *, .terre .objet *, .portes-ecran .ami * { animation: none; }
+.terre .nait > svg { animation: pousse 1.100s cubic-bezier(.3, 1.500, .5, 1) var(--retard, 0s) both; }
+.terre .perso:not(.chez-lui) > span { animation: pousse 1s cubic-bezier(.3, 1.500, .5, 1) both; }
+.terre .chateau .allumee { filter: none; }
+.calme .accueil *, .calme .accueil *::before { animation: none !important; transition: none !important; }
 
 /* ---------- Les trois portes d'un son ---------- */
 .portes-ecran { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 18px; }

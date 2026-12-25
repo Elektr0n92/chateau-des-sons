@@ -209,6 +209,7 @@ function malle(parler = true) {
 
 async function jouer(etape) {
   const moi = ++partie;
+  if (etat.ecoute && ['karaoke', 'conte'].includes(etape.jeu)) Ecoute.preparer();
   app.innerHTML = `<div class="partie">
     <div class="haut"><button class="sortie" aria-label="Quitter (rester appuyé)">${ICONES.maison}</button><div class="points"></div></div>
     <div class="plateau"></div>
@@ -719,8 +720,8 @@ function guider(fait) {
 // Déjà installée : on prépare l'écoute en avance, pour ne pas faire attendre le premier mot. Sinon, on la propose.
 async function ouvrirEcoute() {
   if (!etat.ecoute) return;
-  if (await Ecoute.installee()) Ecoute.preparer();
-  else if (!etat.sansEcoute && navigator.onLine && window.caches && navigator.mediaDevices && app.querySelector('.accueil')) proposerEcoute();
+  if (await Ecoute.installee()) return; // chargée au premier jeu qui écoute, pas à l'accueil : trop de mémoire d'un coup pour un iPhone
+  if (!etat.sansEcoute && navigator.onLine && window.caches && navigator.mediaDevices && app.querySelector('.accueil')) proposerEcoute();
 }
 // À l'ouverture, tant que l'écoute n'est pas installée. L'adulte peut remettre à plus tard ou refuser.
 function proposerEcoute() {
@@ -858,12 +859,19 @@ async function enregistrer(cle, b, oter) {
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault()); // pas de zoom à deux doigts sur iOS
-document.addEventListener('visibilitychange', () => { if (document.hidden) { taire(); if (micro.flux) accueil(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { bienOuvert(); taire(); if (micro.flux) accueil(); } });
 if ('serviceWorker' in navigator) {
   // Nouvelle version installée : on recharge, mais jamais au milieu d'une partie.
-  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (app.querySelector('.accueil')) location.reload(); });
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (app.querySelector('.accueil, .guide-installer')) { bienOuvert(); location.reload(); } });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 navigator.storage?.persist?.();
 habiller();
+// Si la page a été fermée de force deux fois de suite (appareil à court de mémoire), on la rouvre sans animations.
+function bienOuvert() { try { localStorage.removeItem('ouvertures'); } catch { /* stockage indisponible */ } }
+try {
+  const n = (+localStorage.ouvertures || 0) + 1; localStorage.ouvertures = n;
+  if (n > 2) document.body.classList.add('calme');
+} catch { /* stockage indisponible */ }
+setTimeout(bienOuvert, 20000); addEventListener('pagehide', bienOuvert);
 if (enIcone()) { accueil(); ouvrirEcoute(); } else guider();
