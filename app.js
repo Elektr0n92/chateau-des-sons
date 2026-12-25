@@ -11,6 +11,12 @@ ICONES.robe = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2h2q2 3 
 ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
+/* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
+const VERSION = 12; // le même numéro que dans sw.js
+function noter(quoi) {
+  try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
+}
+
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
 const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1, neuf: [], toutOuvert: false }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
@@ -208,7 +214,7 @@ function malle(parler = true) {
 }
 
 async function jouer(etape) {
-  const moi = ++partie;
+  const moi = ++partie; noter('jeu ' + etape.id);
   if (etat.ecoute && ['karaoke', 'conte'].includes(etape.jeu)) Ecoute.preparer();
   app.innerHTML = `<div class="partie">
     <div class="haut"><button class="sortie" aria-label="Quitter (rester appuyé)">${ICONES.maison}</button><div class="points"></div></div>
@@ -748,6 +754,35 @@ function proposerEcoute() {
   };
 }
 
+/* ---------- Démarrage, et sortie de secours ---------- */
+// Un appareil à court de mémoire ferme la page et la rouvre aussitôt, sans fin. À la troisième fois, on s'arrête sur un écran très léger.
+function bienOuvert() { try { localStorage.removeItem('ouvertures'); } catch { /* stockage indisponible */ } }
+function demarrer() {
+  let n = 0;
+  try { n = (+localStorage.ouvertures || 0) + 1; localStorage.ouvertures = n; } catch { /* stockage indisponible */ }
+  noter(`ouverture ${n}, version ${VERSION}, ${enIcone() ? 'icône' : 'lien'}`);
+  setTimeout(bienOuvert, 20000); addEventListener('pagehide', bienOuvert);
+  if (n > 2) secours(); else if (enIcone()) { accueil(); ouvrirEcoute(); } else guider();
+}
+function secours() {
+  let journal = []; try { journal = JSON.parse(localStorage.journal || '[]'); } catch { /* illisible */ }
+  app.innerHTML = `<div class="garde offre secours"><h2>Le jeu s'est fermé plusieurs fois</h2>
+    <p>L'appareil manque sans doute de mémoire. Ferme les autres applications, puis choisis :</p>
+    <button class="gros" id="calme">Jouer en version légère</button><p>Sans animations, et sans vérifier les mots lus, jusqu'à la prochaine ouverture.</p>
+    <button class="gros clair" id="normal">Jouer normalement</button>
+    <button class="discret" id="reparer">Télécharger le jeu à nouveau</button><p role="status">Les progrès sont gardés.</p>
+    <small>${journal.join('<br>')}</small></div>`;
+  const $ = s => app.querySelector(s);
+  $('#calme').onclick = () => { document.body.classList.add('calme'); Ecoute.coupee = true; noter('version légère'); accueil(); };
+  $('#normal').onclick = () => { noter('version normale'); accueil(); };
+  $('#reparer').onclick = async () => {
+    if (!navigator.onLine) { $('[role=status]').textContent = "Il faut être connecté à Internet."; return; }
+    for (const c of await caches.keys()) if (c.startsWith('chateau-')) await caches.delete(c);
+    await (await navigator.serviceWorker?.getRegistration())?.unregister();
+    bienOuvert(); noter('téléchargé à nouveau'); location.reload();
+  };
+}
+
 /* ---------- Espace parents ---------- */
 function garde() {
   taire();
@@ -798,7 +833,8 @@ async function parents() {
       : `<p>Le jeu peut écouter le mot entier et vérifier qu'il est bien lu. L'écoute s'installe une seule fois (${Ecoute.poids} Mo, en Wi-Fi), puis marche sans Internet. Sa voix reste sur l'appareil.</p>
       <p><button class="petit" id="installer">Installer l'écoute</button> <span id="resultat" role="status"></span></p>`}</section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour les consonnes, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>
-      ${LECONS.map(l => `<details><summary>Château « ${l.son} »</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section></div>`;
+      ${LECONS.map(l => `<details><summary>Château « ${l.son} »</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section>
+    <p class="version">Version ${VERSION}</p></div>`;
   const $ = s => app.querySelector(s);
   $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
   $('#niveau').onclick = niveaux;
@@ -859,19 +895,13 @@ async function enregistrer(cle, b, oter) {
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault()); // pas de zoom à deux doigts sur iOS
-document.addEventListener('visibilitychange', () => { if (document.hidden) { bienOuvert(); taire(); if (micro.flux) accueil(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { bienOuvert(); noter('en arrière-plan'); taire(); if (micro.flux) accueil(); } });
 if ('serviceWorker' in navigator) {
   // Nouvelle version installée : on recharge, mais jamais au milieu d'une partie.
-  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (app.querySelector('.accueil, .guide-installer')) { bienOuvert(); location.reload(); } });
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (app.querySelector('.accueil, .guide-installer')) { bienOuvert(); noter('mise à jour'); location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  navigator.serviceWorker.ready.then(r => r.active.postMessage('ranger')); // les voix manquantes
 }
 navigator.storage?.persist?.();
 habiller();
-// Si la page a été fermée de force deux fois de suite (appareil à court de mémoire), on la rouvre sans animations.
-function bienOuvert() { try { localStorage.removeItem('ouvertures'); } catch { /* stockage indisponible */ } }
-try {
-  const n = (+localStorage.ouvertures || 0) + 1; localStorage.ouvertures = n;
-  if (n > 2) document.body.classList.add('calme');
-} catch { /* stockage indisponible */ }
-setTimeout(bienOuvert, 20000); addEventListener('pagehide', bienOuvert);
-if (enIcone()) { accueil(); ouvrirEcoute(); } else guider();
+demarrer();

@@ -123,7 +123,7 @@ function poserChateau(terre, i, neuf) {
 const vie = (terre, n) => { terre.style.setProperty('--vie', n / 8); terre.querySelector('.panneau i').textContent = '★'.repeat(n) + '☆'.repeat(8 - n); };
 
 function accueil() {
-  const moi = ++partie; taire(); fermerMicro(); Ecoute.arret?.();
+  const moi = ++partie; noter('accueil'); taire(); fermerMicro(); Ecoute.arret?.();
   etat.neuf = (etat.neuf || []).filter(id => TOUTES.some(e => e.id === id));
   const neuf = etat.neuf[0], cache = e => etat.neuf.includes(e.id); // gagné, mais pas encore touché
   if (neuf) etat.lecon = LECONS.findIndex(l => l.etapes.some(e => e.id === neuf));

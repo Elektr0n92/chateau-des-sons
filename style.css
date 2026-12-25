@@ -393,3 +393,5 @@ h1, h2, p { margin: 0; }
 @media (max-height: 460px) { .entree small { display: none; } .portes-ecran { gap: 8px; } .portes { padding-top: 10px; } .son-titre { font-size: 3rem; } .accueil .haut h1 { font-size: 1.2rem; } .panneau { top: 8px; font-size: .9rem; } .jouer { min-height: 58px; font-size: 1.3rem; } }
 
 @media (prefers-reduced-motion: reduce) { .accueil *, .accueil *::before { animation: none !important; } }
+.secours { overflow-y: auto; gap: 12px; justify-content: safe center; }
+.secours small, .version { font-size: .85rem; line-height: 1.35; opacity: .75; text-align: center; margin-top: 12px; }

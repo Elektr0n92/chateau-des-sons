@@ -63,15 +63,18 @@ const Ecoute = {
 
   // Charge le moteur en mémoire. Renvoie vrai s'il est prêt, faux sinon (le jeu continue alors sans juger).
   preparer() {
+    if (this.coupee) return Promise.resolve(false); // version légère : le moteur prend environ 300 Mo de mémoire
     if (this.modele) return Promise.resolve(true);
     return this.preparation ||= (async () => {
       let url;
       try {
         if (!await this.installee()) return false;
+        noter('écoute : chargement');
         const c = await caches.open('essai-modele');
         if (!window.Vosk) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'essai/vosk.js'; s.onload = ok; s.onerror = () => non(new Error('moteur absent')); document.head.append(s); });
         url = URL.createObjectURL(await (await c.match('essai/modele-fr.tar.gz')).blob());
         this.modele = await Promise.race([Vosk.createModel(url, -1), new Promise((_, non) => setTimeout(() => non(new Error('préparation trop longue')), 60000))]);
+        noter('écoute : prête');
         return true;
       } catch (e) { console.warn('Écoute indisponible :', e); return false; }
       finally { if (url) URL.revokeObjectURL(url); this.preparation = null; }
