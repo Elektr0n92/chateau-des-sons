@@ -373,6 +373,7 @@ const SONS = {
   "Une tortue ! Elle voulait voir ses amis.": "p-une-tortue-elle-voulait-voir-ses-amis.mp3",
   "Touche la tortue pour l'aider à avancer.": "p-touche-la-tortue-pour-l-aider-a-avancer.mp3",
   "be": "n-be.mp3",
+  "comme": "n-comme.mp3",
   "bruit:cheval": "b-cheval.mp3",
   "bruit:vache": "b-vache.mp3",
   "bruit:chat": "b-chat.mp3",

@@ -218,6 +218,7 @@ const PHRASES = {
   brumeCiel: "Ce royaume dort encore. Réveille d'abord les lettres du ciel.",
   versRoyaume: "Tu connais assez de lettres pour lire des mots. Un royaume s'ouvre !",
   versCiel: "Viens voir les lettres du ciel !",
+  comme: "comme",
   toucheLettre: "Touche la lettre pour l'entendre chanter.",
   toucheImage: "Touche l'image.",
   trace: "Suis le chemin avec ton doigt.",

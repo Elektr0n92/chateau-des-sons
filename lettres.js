@@ -41,7 +41,7 @@ const JEUX_LETTRES = {
     j.points(parts.length, parts.length);
   },
 
-  // La lettre se présente : son bruit, puis un mot où on l'entend.
+  // La lettre se présente : « i… comme… iris », avec de vrais silences. Le jeu suivant redit le son : ne pas le répéter à la fin.
   async lettres(j, { cartes }) {
     j.points(0, cartes.length);
     for (const [n, [l, mot]] of cartes.entries()) {
@@ -52,16 +52,17 @@ const JEUX_LETTRES = {
       j.consigne('toucheLettre').catch(() => {});
       await j.attendre(clic(g));
       animer(g, 'pousse-lettre', 500); etincelles(8);
-      await j.dire(l, .7);
+      await j.dire(l, .7); await j.pause(450);
+      await j.dire(PHRASES.comme, .75); await j.pause(450);
       m.hidden = false;
-      await j.dire(mot, .75);
+      await j.dire(mot, .75); await j.pause(500);
       g.onclick = () => dire(l, .7);
       j.consigne('toucheImage').catch(() => {});
       await j.attendre(clic(m));
       carillon([660, 880]);
-      await j.dire(mot, .75); await j.dire(l, .7);
+      await j.dire(mot, .75);
       j.points(n + 1, cartes.length);
-      await j.pause(400);
+      await j.pause(700);
     }
   },
 
