@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
-const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1 }, lireEtat());
+const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1, neuf: [], toutOuvert: false }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
 function garder() { try { localStorage.setItem('chateau', JSON.stringify(etat)); } catch { /* stockage indisponible */ } }
 function rate(quoi) { etat.rates[quoi] = (etat.rates[quoi] || 0) + 1; garder(); }
@@ -175,50 +175,6 @@ function memeMot(entendu, mot) {
 let partie = 0; // change dès qu'on quitte un jeu : l'ancien s'arrête tout seul
 class Quitte extends Error {}
 
-const PLACES = [[118, 184], [168, 136], [218, 88], [218, 146], [268, 136], [318, 184]];
-const sapin = (x, y, t) => `<path d="M${x} ${y}l${-14 * t} ${26 * t}h${7 * t}l${-11 * t} ${20 * t}h${36 * t}l${-11 * t} ${-20 * t}h${7 * t}Z" fill="#3b6f7d"/><path d="M${x} ${y}l${-8 * t} ${15 * t}q${8 * t} ${-5 * t} ${16 * t} 0Z" fill="#fffdf8"/>`;
-const drapeau = (x, y) => `<path d="M${x} ${y}v-16" stroke="var(--encre)" stroke-width="2"/><path d="M${x} ${y - 16}l15 5-15 5Z" fill="var(--lumiere)"/>`;
-const creneaux = (x, y, n) => Array.from({ length: n }, (_, i) => `M${x + i * 12} ${y}h7v-8h-7z`).join('');
-function chateau() {
-  const e = lecon().etapes, on = i => etat.faits[e[i].id] ? 'allumee' : '';
-  return `<svg class="chateau l-${lecon().son}" viewBox="0 0 436 300" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Le château du son ${lecon().son}">
-    <path class="lune ${on(7)}" d="M58 14a25 25 0 1 0 24 34 21 21 0 0 1-24-34Z"/>
-    <path d="M-900 252H-10q90-66 200-20t256-20h900v90H-900Z" fill="#e6def5"/>
-    ${sapin(46, 190, 1.1)}${sapin(74, 214, .8)}${sapin(398, 184, 1.1)}${sapin(372, 214, .8)}
-    ${drapeau(218, 8)}${drapeau(118, 112)}${drapeau(318, 112)}
-    <path d="M94 166h50v104H94zM292 166h50v104h-50z" fill="var(--mur1)"/>
-    <path d="M144 118h48v152h-48zM244 118h48v152h-48z" fill="var(--mur2)"/>
-    <path d="M190 70h56v200h-56z" fill="var(--mur3)"/>
-    <path d="${creneaux(97, 214, 4)}${creneaux(295, 214, 4)}" fill="var(--mur2)"/>
-    <path d="m84 168 34-58 34 58ZM284 168l34-58 34 58Z" fill="var(--toit1)"/>
-    <path d="m134 120 34-62 34 62ZM234 120l34-62 34 62Z" fill="var(--toit2)"/>
-    <path d="m178 72 40-66 40 66Z" fill="var(--toit1)"/>
-    <path d="m118 110-9 16q9 6 18 0ZM318 110l-9 16q9 6 18 0ZM168 58l-9 17q9 6 18 0ZM268 58l-9 17q9 6 18 0ZM218 6l-11 18q11 7 22 0Z" fill="#fffdf8"/>
-    <path d="M198 270v-34a20 20 0 0 1 40 0v34Z" fill="var(--mur1)"/>
-    <path class="porte ${on(6)}" d="M202 270v-32a16 16 0 0 1 32 0v32Z"/>
-    ${PLACES.map(([x, y], i) => `<path class="fenetre ${on(i)}" d="M${x - 11} ${y + 30}v-20a11 11 0 0 1 22 0v20Z"/>`).join('')}
-    <path d="M-900 302v-16H20q198-44 396 0h920v16Z" fill="#fffdf8"/></svg>`;
-}
-
-function accueil() {
-  partie++; taire(); fermerMicro(); Ecoute.arret?.();
-  const l = lecon(), suivante = l.etapes.find(e => !etat.faits[e.id]);
-  app.innerHTML = `<div class="accueil">
-    <div class="neige" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--t:${8 + (i * 7) % 9}s;--r:${-(i * 13) % 17}s;--g:${5 + (i * 5) % 7}px"></i>`).join('')}</div>
-    <div class="haut"><h1>Le château des sons</h1><div class="reglages"><button class="discret" id="niveau">Niveau ${etat.niveau}</button><button class="discret" id="parents">Parents</button></div></div>
-    <div class="scene">${chateau()}<button class="heroine" aria-label="Écouter la princesse">${PRINCESSE}</button>
-      <div class="royaumes">${LECONS.map((x, i) => `<button class="royaume ${x === l ? 'ici' : ''}" data-l="${i}" aria-label="Château du son ${x.son}" ${x === l ? 'aria-current="true"' : ''}>${x.son}${x.etapes.every(e => etat.faits[e.id]) ? '<i>★</i>' : ''}</button>`).join('')}
-        <button class="royaume malle" id="malle" aria-label="Habiller la princesse">${ICONES.robe}</button></div></div>
-    <nav class="etapes">${l.etapes.map((e, i) => `<button class="etape ${e === suivante ? 'suivante' : ''} ${etat.faits[e.id] ? 'faite' : ''}" data-i="${i}"><b>${e.signe}</b><span>${e.titre}</span></button>`).join('')}</nav>
-  </div>`;
-  app.querySelector('.heroine').onclick = () => dire(PHRASES.bonjour, .95);
-  app.querySelector('#parents').onclick = garde;
-  app.querySelector('#niveau').onclick = niveaux;
-  app.querySelector('#malle').onclick = malle;
-  app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { etat.lecon = +b.dataset.l; garder(); accueil(); dire(lecon().son, .7); });
-  app.querySelectorAll('.etape').forEach(b => b.onclick = () => jouer(l.etapes[b.dataset.i]));
-}
-
 // Comment l'enfant lit un mot, dans « Je lis », le karaoké et les histoires.
 const NIVEAUX = [
   ['Syllabe par syllabe', ['une', 'va', 'che', 'une vache'], "Chaque morceau, puis tout ensemble."],
@@ -230,8 +186,8 @@ function niveaux() {
   app.innerHTML = `<div class="garde offre niveaux"><h2>Choisir le niveau</h2>${NIVEAUX.map(([nom, morceaux, aide], i) => `<button data-n="${i + 1}" class="${etat.niveau === i + 1 ? 'choisi' : ''}" aria-pressed="${etat.niveau === i + 1}">
     <b>${i + 1}. ${nom}</b><span class="exemple">${morceaux.map(m => `<i>${m}</i>`).join('')}</span><small>${aide}</small></button>`).join('')}
     <button class="discret" id="retour">Retour</button></div>`;
-  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { etat.niveau = +b.dataset.n; garder(); carillon([880]); accueil(); });
-  app.querySelector('#retour').onclick = accueil;
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { etat.niveau = +b.dataset.n; garder(); carillon([880]); parents(); });
+  app.querySelector('#retour').onclick = parents;
 }
 
 /* La malle : l'enfant habille la princesse avec les cadeaux gagnés. */
@@ -245,7 +201,7 @@ function malle(parler = true) {
     <div class="tiroirs">${Object.keys(NOMS).map(type => `<div class="tiroir"><span>${NOMS[type]}</span><div>${tous.filter(x => x.c[0] === type).map(({ c, ouvert }) => {
       const mis = type === 'plus' ? (t.plus || []).includes(c[1]) : t[type] === c[1];
       return `<button data-c="${c.join('|')}" class="${mis ? 'mis' : ''}" ${ouvert ? '' : 'disabled'} aria-pressed="${mis}" aria-label="${NOMS[type]}${ouvert ? '' : ', à gagner'}" style="${type === 'plus' || !ouvert ? '' : 'background:' + c[1]}">${!ouvert ? ICONES.cadenas : type === 'plus' ? DESSINS[c[1]] : ''}</button>`;
-    }).join('')}</div></div>`).join('')}<button class="gros">Voir le château</button></div></div>`;
+    }).join('')}</div></div>`).join('')}<button class="gros">Mon royaume</button></div></div>`;
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { mettre(b.dataset.c.split('|')); carillon([880]); malle(false); });
   app.querySelector('.gros').onclick = accueil;
   if (parler === true || parler instanceof Event) dire(PHRASES.malle, .95);
@@ -282,21 +238,23 @@ async function jouer(etape) {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
     const avant = nbCadeaux();
-    etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1; garder();
-    recompense(verifie !== false, nbCadeaux() > avant ? CADEAUX[avant] : null);
+    const premiere = !etat.faits[etape.id];
+    etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1;
+    if (premiere) etat.neuf = [...(etat.neuf || []), etape.id]; // attend dans le royaume (royaume.js)
+    garder(); recompense(verifie !== false, nbCadeaux() > avant ? CADEAUX[avant] : null, premiere);
   } catch (e) { if (!(e instanceof Quitte)) { console.error(e); accueil(); } }
 }
 
 // verifie : faux si le jeu n'a pas pu contrôler les réponses, il ne félicite alors pas la lecture
-async function recompense(verifie, cadeau) {
+async function recompense(verifie, cadeau, premiere) {
   const moi = ++partie; fermerMicro(); carillon([523, 659, 784, 1047]);
   if (cadeau && !(cadeau[0] === 'plus' && etat.tenue.plus?.includes(cadeau[1]))) mettre(cadeau);
   app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240"><use href="#princesse"/></svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2>
-    ${cadeau ? `<p>Nouveau cadeau : ${NOMS[cadeau[0]].toLowerCase()} !</p>` : ''}<div><button class="gros">Voir le château</button> ${cadeau ? '<button class="gros clair">Habiller</button>' : ''}</div></div>`;
+    ${cadeau ? `<p>Nouveau cadeau : ${NOMS[cadeau[0]].toLowerCase()} !</p>` : ''}<div><button class="gros">Mon royaume</button> ${cadeau ? '<button class="gros clair">Habiller</button>' : ''}</div></div>`;
   app.querySelector('.gros').onclick = accueil;
   if (cadeau) app.querySelector('.clair').onclick = malle;
   etincelles(36, 'confetti');
-  await dire(verifie ? PHRASES.fini : PHRASES.termine, .95);
+  await dire(PHRASES[(verifie ? 'fini' : 'termine') + (premiere ? '' : 'Encore')], .95);
   if (cadeau && moi === partie) dire(PHRASES.cadeau, .95);
 }
 
@@ -825,6 +783,9 @@ async function parents() {
       <ol><li>iPad ou iPhone, dans Safari : touche Partager, puis « Sur l'écran d'accueil ». Android, dans Chrome : menu ⋮, puis « Ajouter à l'écran d'accueil ».</li>
       <li>Lance ensuite le jeu avec sa nouvelle icône.</li></ol></section>`}
     <section><h2>Rester dans le jeu</h2><p>Sur iPad, active l'Accès guidé (Réglages, Accessibilité), puis appuie trois fois sur le bouton supérieur ou principal dans le jeu. Sur Android, utilise l'épinglage d'écran.</p></section>
+    <section><h2>Niveau de lecture</h2><p>${etat.niveau}. ${NIVEAUX[etat.niveau - 1][0]}. ${NIVEAUX[etat.niveau - 1][2]}</p><button class="petit" id="niveau">Changer de niveau</button></section>
+    <section><h2>Royaumes</h2><label><input type="checkbox" id="toutOuvert" ${etat.toutOuvert ? 'checked' : ''}> Ouvrir tous les royaumes, les portes et les histoires</label>
+      <p>Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
       <button class="petit" id="effacer">Effacer les progrès</button></section>
@@ -839,6 +800,8 @@ async function parents() {
       ${LECONS.map(l => `<details><summary>Château « ${l.son} »</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section></div>`;
   const $ = s => app.querySelector(s);
   $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
+  $('#niveau').onclick = niveaux;
+  $('#toutOuvert').onchange = e => { etat.toutOuvert = e.target.checked; garder(); };
   $('#micro').onchange = e => { etat.micro = e.target.checked; garder(); };
   const dit = t => { const z = $('#resultat'); if (z) z.textContent = t; };
   if (prete) {
@@ -863,7 +826,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.neuf = []; etat.lecon = 0; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {
