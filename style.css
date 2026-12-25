@@ -495,3 +495,11 @@ h1, h2, p { margin: 0; }
 .a-trou b.plein { border-color: #0000; background: var(--lumiere); animation: pop .3s ease-out; }
 .conte .lecture:has(.a-trou) { flex-wrap: wrap; }
 @media (max-width: 440px) { .accueil .haut h1 { font-size: .88rem !important; padding: 4px 8px; } .accueil .discret { padding: 0 10px; min-width: 0; font-size: .85rem; } }
+
+/* Les voyelles invitées près des consonnes : de chaque côté du ciel, ou en rang sur l'horizon quand l'écran est debout. */
+.lettre-ciel.invitee { --e2: calc(var(--e) * .68); width: var(--e2); height: var(--e2); margin: calc(var(--e2) / -2); top: calc(14% + var(--r) * 34%); left: calc(50% + (var(--c) * 2 - 1) * min(38vw, 58vh)); }
+@media (orientation: portrait) { .lettre-ciel.invitee { --e2: min(15.500vw, 9vh); top: calc(100% + var(--e2) * .1); left: calc(9% + var(--k) * 16.400%); } }
+.accord b { font-weight: 700; } .accord .chut { color: #a39dbb; }
+.choix-muette { display: flex; justify-content: center; gap: min(2.500vw, 16px); }
+.choix-muette button { min-width: min(13vw, 90px); min-height: min(20vh, 110px); padding: 0 .12em .06em; border-radius: 22px; background: var(--neige); box-shadow: 0 5px 0 var(--ombre); font-weight: 700; font-size: min(12vw, 13vh, 5rem); line-height: 1; color: var(--encre); }
+.choix-muette .muette-la { color: #b5afc9; background: var(--lumiere); }

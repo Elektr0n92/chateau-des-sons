@@ -9,6 +9,13 @@ const grande = l => l.toLocaleUpperCase('fr');
 
 // Le geste de chaque lettre, trait par trait, dans l'ordre et le sens de l'écriture (cadre 100 × 120, ligne du bas à 90).
 const TRACES = {
+  z: ['M32 42H68L32 90H68'],
+  g: ['M70 52C60 34 28 38 28 66S60 98 70 78', 'M70 42V96C70 114 42 114 34 106'],
+  k: ['M34 10V90', 'M66 42 36 68 68 90'],
+  q: ['M70 52C60 34 28 38 28 66S60 98 70 78', 'M70 42V112'],
+  h: ['M32 10V90', 'M32 60C38 36 70 36 70 60V90'],
+  w: ['M20 42 35 90 50 48 65 90 80 42'],
+  x: ['M30 42 70 90', 'M70 42 30 90'],
   e: ['M31 67H69C68 32 31 34 31 67S58 98 70 82'],
   y: ['M28 42 50 88', 'M72 42 44 112'],
   s: ['M67 50C58 38 34 40 35 54S68 64 67 78 40 96 31 82'],
@@ -52,8 +59,8 @@ const JEUX_LETTRES = {
       j.consigne('toucheLettre').catch(() => {});
       await j.attendre(clic(g));
       animer(g, 'pousse-lettre', 500); etincelles(8);
-      await j.dire(l, .7); await j.pause(450);
-      await j.dire(PHRASES.comme, .75); await j.pause(450);
+      if (l === 'h') { await j.consigne('estMuette'); await j.pause(300); }
+      else { await j.dire(l, .7); await j.pause(450); await j.dire(PHRASES.comme, .75); await j.pause(450); }
       m.hidden = false;
       await j.dire(mot, .75); await j.pause(500);
       g.onclick = () => dire(l, .7);
@@ -154,6 +161,29 @@ const JEUX_LETTRES = {
       await j.dire(mots[0], .75);
       j.points(n + 1, series.length);
       await j.pause(500);
+    }
+  },
+
+  // La lettre qu'on n'entend pas : elle devient grise, comme toutes les lettres muettes du jeu.
+  async muette(j, { mots }) {
+    j.points(0, mots.length);
+    for (const [n, mot] of mots.entries()) {
+      const sons = MOTS[mot].syl.flat();
+      j.plateau.innerHTML = `<p class="image la">${imageDe(mot)}</p><div class="choix-muette">${sons.map((g, i) => `<button data-i="${i}">${lisible(g)}</button>`).join('')}</div>`;
+      const b = [...j.plateau.querySelectorAll('.choix-muette button')];
+      const demander = async () => { await j.dire(mot, .75); if (n === 0) await j.consigne('trouveMuette'); else j.montrer(PHRASES.trouveMuette); };
+      const encore = bouton(j.actions, ICONES.son, 'gros rond', 'Réécouter'); encore.onclick = () => demander().catch(() => {});
+      demander().catch(() => {});
+      await j.attendre(new Promise(res => b.forEach((el, i) => {
+        el.onclick = async () => {
+          if (sons[i][0] === '_') { b.forEach(x => { x.onclick = null; }); el.classList.add('muette-la'); carillon(); etincelles(); return res(); }
+          animer(el, 'non', 400);
+          try { await j.dire(mot, .75); } catch { /* partie quittée */ }
+        };
+      })));
+      encore.remove(); await j.dire(mot, .75);
+      j.points(n + 1, mots.length);
+      await j.pause(700);
     }
   },
 
