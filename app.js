@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 27; // le même numéro que dans sw.js
+const VERSION = 28; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -676,11 +676,15 @@ const JEUX = {
         el.onclick = e => { if (e.detail === 0) res(); };
       }));
       if (n === 0) j.consigne('fusion').catch(() => {});
+      else j.montrer(PHRASES.fusion);
       await j.attendre(reunis);
       carillon(); etincelles();
       const son = simple ? '' : lecon().son;
       j.plateau.innerHTML = `<div class="reuni">${simple || lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
-      if (n === 0 && !simple) await j.consigne('copains-' + son); else await j.dire(tout, .7);
+      // Deux exercices d'une même leçon peuvent commencer par des syllabes différentes.
+      const annonce = 'copains-' + tout;
+      if (n === 0 && !simple && PHRASES[annonce]) await j.consigne(annonce);
+      else { j.montrer(tout); await j.dire(tout, .7); }
       j.points(n + 1, paires.length);
       await j.pause(900);
     }
