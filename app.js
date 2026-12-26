@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 24; // le même numéro que dans sw.js
+const VERSION = 25; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -320,6 +320,7 @@ async function jouer(etape, apercu = false) {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
     if (apercu) { location.replace(location.pathname + location.search + "#histoires"); return location.reload(); }
+    if (etape.bonus) return accueil();
     const avant = nbCadeaux();
     const premiere = !etat.faits[etape.id];
     etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1;
@@ -591,12 +592,13 @@ const JEUX = {
   },
 
   // L'histoire magique : le décor est vide, chaque mot lu y fait apparaître quelque chose.
-  async conte(j, { decor, debut, pas, fin }) {
+  async conte(j, { decor, debut, pas, fin, bonus }) {
     j.points(0, pas.length);
     j.plateau.classList.add('conte');
     j.plateau.innerHTML = `<div class="decor ${decor}"><div class="astres" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="sol"></div></div><div class="lecture"></div>`;
     const scene = j.plateau.querySelector('.decor'), carte = j.plateau.querySelector('.lecture');
-    if (decor === 'plaine') Plaine.installer(scene);
+    if (bonus) Suites.installer(scene, decor);
+    else if (decor === 'plaine') Plaine.installer(scene);
     else Theatre.installer(scene, decor);
     let ici;
     const apparaitre = async mot => {
@@ -627,7 +629,8 @@ const JEUX = {
         await j.attendre(fait);
         if (p.geste.puis) await raconter(p.geste.puis);
       }
-      if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
+      if (bonus) await Suites.jeu(scene, p.mot, j, raconter);
+      else if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
       j.points(n + 1, pas.length);
       await j.pause(500);
     }

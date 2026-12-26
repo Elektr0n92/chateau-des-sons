@@ -2,6 +2,7 @@
 // Les personnages, comme les objets qu'ils reçoivent, restent des boutons du conte.
 const Theatre = (() => {
   const livres = {
+    ...Object.fromEntries(Suites.livres.map(e=>[e.decor,[e.titre,e.photo]])),
     jardin:['Le jardin des voyelles','iris'], vallee:['La rame perdue','lama'],
     plaine:['La plaine du caribou','tete'], prairie:['Le festin de la prairie','chat'],
     rivage:['Le vœu du roi','voile']
@@ -171,16 +172,32 @@ const Theatre = (() => {
     const zone=document.createElement('div');zone.className='defi defi-'+mot;
     scene.append(zone);await jeux[mot](zone,j,raconter);zone.remove();
   }
+  function couverture([id,[titre,photo]]){
+    const suite=Suites.livres.find(e=>e.decor===id);
+    const son=suite && LECONS.find(l=>l.etapes.some(p=>p.decor===suite.origine)).son;
+    return `<button data-livre="${id}" ${suite ? `class="nouveau" data-son="${son}"` : ''} style="background-image:url(${fichier(id==='plaine'?'paysage':id)})">${image(photo)}<span>${titre}</span></button>`;
+  }
+  function choisir(i,original,retour){
+    const suite=Suites.livres.find(e=>e.origine===original.decor);
+    if(!suite || !reussie(original))return lancer(i,original);
+    ++partie;taire();
+    const choix=[original,suite];
+    app.innerHTML=`<section class="bibliotheque"><header><h1>Choisis ton histoire</h1></header>
+      <div class="livres choix-suite">${choix.map(e=>couverture([e.decor,livres[e.decor]])).join('')}</div>
+      <button class="gros">Retour</button></section>`;
+    app.querySelector('.gros').onclick=retour;
+    app.querySelectorAll('[data-livre]').forEach((b,k)=>b.onclick=()=>lancer(i,choix[k]));
+  }
   function accueil(lien){
-    const etapes=[...CIEL.map(c=>c.conte).filter(Boolean),...TOUTES.filter(e=>e.jeu==='conte')];
+    const etapes=[...Suites.livres,...CIEL.map(c=>c.conte).filter(Boolean),...TOUTES.filter(e=>e.jeu==='conte')];
     const nom=lien==='caribou'?'plaine':lien;
     if(!Object.hasOwn(livres,nom)&&lien!=='histoires')return false;
     const liste=Object.entries(livres).filter(([id])=>lien==='histoires'||id===nom);
     app.innerHTML=`<section class="bibliotheque"><header><h1>Les histoires du château</h1>
       <button class="essai-son">${ICONES.son} Tester le son</button></header>
-      <div class="livres">${liste.map(([id,[titre,photo]])=>`<button data-livre="${id}" style="background-image:url(${fichier(id==='plaine'?'paysage':id)})">${image(photo)}<span>${titre}</span></button>`).join('')}</div>
+      <div class="livres">${liste.map(couverture).join('')}</div>
       <p>Essai sans micro · La progression reste inchangée.</p>
-      ${liste.length===1?'<a href="?v=24#histoires">Toutes les histoires</a>':''}</section>`;
+      ${liste.length===1?'<a href="?v=25#histoires">Toutes les histoires</a>':''}</section>`;
     const retour=app.querySelector('a');
     if(retour)retour.onclick=e=>{e.preventDefault();location.hash='histoires';location.reload()};
     app.querySelector('.essai-son').onclick=async()=>{
@@ -192,5 +209,5 @@ const Theatre = (() => {
     });
     return true;
   }
-  return {dessin,installer,entrer,action,jeu,accueil};
+  return {dessin,installer,entrer,action,jeu,accueil,choisir};
 })();

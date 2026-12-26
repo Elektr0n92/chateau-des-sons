@@ -190,7 +190,7 @@ function accueil() {
   const bonjour = () => dire(TOUTES.some(reussie) ? PHRASES.bonjour : PHRASES.vide, .95);
   if ($('.heroine')) $('.heroine').onclick = bonjour;
   app.querySelectorAll('[data-son]').forEach(b => b.onclick = () => portes(+b.dataset.son));
-  app.querySelectorAll('[data-livre]').forEach(b => b.onclick = () => { const i = +b.dataset.livre; livreOuvert(LECONS[i]) ? lancer(i, LECONS[i].etapes.find(e => e.jeu === 'conte')) : dire(PHRASES.livre, .95); });
+  app.querySelectorAll('[data-livre]').forEach(b => b.onclick = () => { const i = +b.dataset.livre; livreOuvert(LECONS[i]) ? Theatre.choisir(i, LECONS[i].etapes.find(e => e.jeu === 'conte'), accueil) : dire(PHRASES.livre, .95); });
   app.querySelectorAll('[data-brume]').forEach(b => b.onclick = () => { animer(b, 'non', 400); dire(+b.dataset.brume < 2 && !lettresSues(+b.dataset.brume) ? PHRASES.brumeCiel : PHRASES.brume, .95); });
   promener(moi);
   if (neuf) faireNaitre(moi, neuf, terres, montrer);

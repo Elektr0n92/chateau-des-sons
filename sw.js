@@ -1,9 +1,10 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=24'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-24';
+importScripts('sons.js?v=25'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-25';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
-  'theatre.css', 'theatre.js',
+  'theatre.css', 'theatre.js', 'suites.css', 'suites.js',
+  'papier/ailes.webp', 'papier/balise.webp', 'papier/fete-mobile.webp', 'papier/fete.webp', 'papier/lampion.webp', 'papier/lanternes-mobile.webp', 'papier/lanternes.webp', 'papier/moulin-mobile.webp', 'papier/moulin.webp', 'papier/phare-mobile.webp', 'papier/phare.webp', 'papier/tour.webp',
   'papier/jardin-mobile.webp', 'papier/vallee-mobile.webp', 'papier/prairie-mobile.webp', 'papier/rivage-mobile.webp',
   'papier/abeille.webp', 'papier/ami.webp', 'papier/bijou.webp', 'papier/chat.webp', 'papier/cheval.webp',
   'papier/cheval0.webp', 'papier/cheval1.webp', 'papier/cheval2.webp', 'papier/cheval3.webp', 'papier/chou.webp',
