@@ -180,15 +180,15 @@ const JEUX_LETTRES = {
   // Construire un grand mot : p + i, r + a, t + e, puis les trois morceaux s'accrochent. Le jeu ne dit pas le mot : c'est à elle de le lire.
   async construire(j, { mot }) {
     const syl = MOTS[mot].syl;
-    await JEUX.fusion(j, { simple: true, paires: syl.filter(s => s.length === 2).map(s => [...s.map(lisible), sylTexte(s)]) });
-    j.plateau.innerHTML = `<div class="blocs">${syl.map(s => `<button>${sylTexte(s)}</button>`).join('')}</div>`;
+    await JEUX.fusion(j, { simple: true, paires: syl.filter(s => s.length === 2 && !finMuette(s)).map(s => [...s.map(lisible), sylTexte(s)]) });
+    j.plateau.innerHTML = `<div class="blocs">${syl.map(s => `<button>${avecMuettes(s)}</button>`).join('')}</div>`;
     const b = [...j.plateau.querySelectorAll('.blocs button')];
     j.consigne('morceaux').catch(() => {});
     for (const [i, el] of b.entries()) {
       el.classList.add('appelle');
       await j.attendre(new Promise(res => b.forEach((x, k) => { x.onclick = () => (k === i ? res() : k > i && animer(x, 'non', 400)); })));
       el.classList.remove('appelle'); el.classList.add('pose'); carillon([660 + i * 110]);
-      await j.dire(sylTexte(syl[i]), .7);
+      await j.dire(sonBref(syl[i]), .7);
     }
     j.plateau.querySelector('.blocs').classList.add('accroches'); carillon(); etincelles();
     await j.consigne('grandMot'); await j.pause(300);
@@ -222,25 +222,25 @@ const JEUX_LETTRES = {
     j.points(0, series.length);
     for (const [n, [l, mot]] of series.entries()) {
       const syl = MOTS[mot].syl;
-      j.plateau.innerHTML = `<div class="ou-est"><div class="modele">${l}</div><p class="image la">${imageDe(mot)}</p></div><div class="arcs">${syl.map((s, i) => `<button data-i="${i}" aria-label="Syllabe ${i + 1}"><span>${s.map(g => lisible(g) === l ? `<em>${l}</em>` : lisible(g)).join('')}</span></button>`).join('')}</div>`;
+      j.plateau.innerHTML = `<div class="ou-est"><div class="modele">${l}</div><p class="image la">${imageDe(mot)}</p></div><div class="arcs">${syl.map((s, i) => `<button data-i="${i}" aria-label="Syllabe ${i + 1}"><span>${s.map(g => (lisible(g) === l ? `<em>${l}</em>` : avecMuettes([g]))).join('')}</span></button>`).join('')}</div>`;
       const b = [...j.plateau.querySelectorAll('.arcs button')];
       const trouve = new Promise(res => b.forEach((el, i) => {
         el.onclick = async () => {
           if (syl[i].includes(l)) { b.forEach(x => { x.onclick = null; }); el.classList.add('ouverte', 'bon'); carillon(); etincelles(); return res(); }
           rate(l); animer(el, 'non', 400);
-          try { await j.dire(sylTexte(syl[i]), .7); await j.dire(l, .7); } catch { /* partie quittée */ }
+          try { await j.dire(sonBref(syl[i]), .7); await j.dire(l, .7); } catch { /* partie quittée */ }
         };
       }));
       const demander = async () => {
         if (n === 0) await j.consigne('syllabe'); else j.montrer(PHRASES.syllabe);
         await j.dire(l, .7); await j.dire(mot, .75);
-        for (const [i, s] of syl.entries()) { if (b[i].classList.contains('bon') || b.some(x => x.classList.contains('bon'))) return; animer(b[i], 'nomme', 900); await j.dire(sylTexte(s), .7); }
+        for (const [i, s] of syl.entries()) { if (b[i].classList.contains('bon') || b.some(x => x.classList.contains('bon'))) return; animer(b[i], 'nomme', 900); await j.dire(sonBref(s), .7); }
       };
       const encore = bouton(j.actions, ICONES.son, 'gros rond', 'Réécouter'); encore.onclick = () => demander().catch(() => {});
       demander().catch(() => {});
       await j.attendre(trouve);
       encore.remove(); await j.pause(300);
-      for (const [i, s] of syl.entries()) { b[i].classList.add('ouverte'); await j.dire(sylTexte(s), .7); }
+      for (const [i, s] of syl.entries()) { b[i].classList.add('ouverte'); await j.dire(sonBref(s), .7); }
       await j.dire(mot, .75);
       j.points(n + 1, series.length);
       await j.pause(800);

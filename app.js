@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 20; // le même numéro que dans sw.js
+const VERSION = 21; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -26,7 +26,7 @@ function retenir(mot, verdict, entendus) {
 }
 
 /* ---------- Mémoire (sur l'appareil uniquement) ---------- */
-const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1, neuf: [], toutOuvert: false }, lireEtat());
+const etat = Object.assign({ faits: {}, rates: {}, micro: true, ecoute: true, lecon: 0, tenue: {}, niveau: 1, neuf: [], toutOuvert: false, muettes: true }, lireEtat());
 function lireEtat() { try { return JSON.parse(localStorage.getItem('chateau')) || {}; } catch { return {}; } }
 // La carte a grandi par le début : le ciel des lettres, puis la vallée, avant « ou ».
 if (etat.carte !== 2) { const vu = Object.keys(etat.faits).length; if (vu) etat.lecon++; etat.lieu = vu ? 'royaumes' : 'ciel'; etat.carte = 2; }
@@ -305,11 +305,23 @@ async function recompense(verifie, cadeau, premiere) {
 /* ---------- Les jeux ---------- */
 const lisible = g => g.replace('_', '');
 const sylTexte = s => s.map(lisible).join('');
+// « voi-le » : à la fin d'un mot, « le » ne s'entend que « l ». Réglage « muettes » : on ne dit pas « voi… leu », mais « voi… voile ».
+const finMuette = s => etat.muettes && s.length > 1 && s.at(-1) === '_e' && !/[aeiouyàâéèêîïôûù]/.test(s.slice(0, -1).join(''));
+const sonSyl = (mot, i) => { const { syl } = MOTS[mot]; return i > 0 && i === syl.length - 1 && finMuette(syl[i]) ? mot : sylTexte(syl[i]); };
+// Quand le mot entier donnerait la réponse : seulement le son de la consonne, « t » pour « te ». Pas pour « ge » : le « g » du ciel est celui de « gâteau ».
+const sonBref = s => (finMuette(s) && s[0] !== 'g' && SONS[sylTexte(s.slice(0, -1))] ? sylTexte(s.slice(0, -1)) : sylTexte(s));
+// Les lettres muettes d'un morceau, en gris.
+const avecMuettes = s => s.map(g => (etat.muettes && g[0] === '_' ? `<i class="chut">${lisible(g)}</i>` : lisible(g))).join('');
 function dessinerSyllabes(mot, aide) {
-  return MOTS[mot].syl.map(s => `<span class="syl">${s.map(g => {
+  const lettre = g => {
     const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + (g === lecon().son ? 'etudie' : '') : '';
     return `<span class="son ${c} ${aide}">${lisible(g)}</span>`;
-  }).join('')}</span>`).join('');
+  };
+  // Les lettres muettes restent hors du surlignage : seul ce qui s'entend (« dit ») s'allume.
+  return MOTS[mot].syl.map(s => {
+    const a = s.findIndex(g => g[0] !== '_'), z = s.findLastIndex(g => g[0] !== '_') + 1, dit = s.slice(a, z).map(lettre).join('');
+    return `<span class="syl">${etat.muettes && z - a < s.length ? s.slice(0, a).map(lettre).join('') + `<span class="dit">${dit}</span>` + s.slice(z).map(lettre).join('') : s.map(lettre).join('')}</span>`;
+  }).join('');
 }
 // art : petit mot devant ; pluriel : lettre muette ajoutée à la fin
 function dessinerMot(mot, aide, { art = '', pluriel = '' } = {}) {
@@ -371,7 +383,9 @@ function creerLecteur(j, zone, montrer) {
   // Dans l'histoire (suite), le conteur enchaîne avec le mot lu : ni « bravo » ni « compare », le récit continue.
   return async (mot, aide, g = {}) => {
     groupe = g;
-    const morceaux = [...(g.art ? [g.art] : []), ...MOTS[mot].syl.map(sylTexte)];
+    const morceaux = [...(g.art ? [g.art] : []), ...MOTS[mot].syl.map((_, i) => sonSyl(mot, i))];
+    // « voile » se dit en entier : tout le mot s'allume avec le modèle.
+    const allumer = i => { if (i === morceaux.length - 1 && morceaux[i] === mot) syl.forEach((x, k) => x.classList.toggle('active', !(g.art && k === 0))); };
     const conter = async () => { await montrer(mot); j.montrer(g.suite); await j.dire(g.suite, .9); };
     let syl = dessiner(mot, aide);
     const ouvert = await j.attendre(ouvrirMicro());
@@ -382,7 +396,7 @@ function creerLecteur(j, zone, montrer) {
     if (pas && premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
     if (pas) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
-      await aToi();
+      await aToi(); allumer(i);
       await j.dire(morceaux[i], .7); // le modèle, pour se comparer
     }
 
@@ -394,7 +408,7 @@ function creerLecteur(j, zone, montrer) {
         await j.consigne('ensemble');
         syl = dessiner(mot, 'bloc');
         for (const [i, s] of syl.entries()) {
-          syl.forEach((x, k) => x.classList.toggle('active', k === i));
+          syl.forEach((x, k) => x.classList.toggle('active', k === i)); allumer(i);
           await j.dire(morceaux[i], .7);
         }
         syl.forEach(x => x.classList.remove('active'));
@@ -865,6 +879,8 @@ async function parents() {
       <li>Lance ensuite le jeu avec sa nouvelle icône.</li></ol></section>`}
     <section><h2>Rester dans le jeu</h2><p>Sur iPad, active l'Accès guidé (Réglages, Accessibilité), puis appuie trois fois sur le bouton supérieur ou principal dans le jeu. Sur Android, utilise l'épinglage d'écran.</p></section>
     <section><h2>Niveau de lecture</h2><p>${etat.niveau}. ${NIVEAUX[etat.niveau - 1][0]}. ${NIVEAUX[etat.niveau - 1][2]}</p><button class="petit" id="niveau">Changer de niveau</button></section>
+    <section><h2>Lettres muettes</h2><label><input type="checkbox" id="muettes" ${etat.muettes ? 'checked' : ''}> Ne pas prononcer les lettres muettes</label>
+      <p>Coché : « voi… voile », et la lettre muette reste grise, sans surlignage. Décoché : « voi… le… voile », chaque syllabe écrite est lue, comme dans certaines classes. Le jeu accepte les deux façons de lire.</p></section>
     <section><h2>Royaumes</h2><label><input type="checkbox" id="toutOuvert" ${etat.toutOuvert ? 'checked' : ''}> Ouvrir tous les royaumes, les portes et les histoires</label>
       <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
@@ -886,6 +902,7 @@ async function parents() {
   $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
   $('#niveau').onclick = niveaux;
   $('#toutOuvert').onchange = e => { etat.toutOuvert = e.target.checked; garder(); };
+  $('#muettes').onchange = e => { etat.muettes = e.target.checked; garder(); };
   $('#micro').onchange = e => { etat.micro = e.target.checked; garder(); };
   const dit = t => { const z = $('#resultat'); if (z) z.textContent = t; };
   if (prete) {
