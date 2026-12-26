@@ -119,7 +119,7 @@ function poserObjet(terre, [nom, phrase, places], neuf) {
   places.forEach(([x, y, t], n) => {
     const e = document.createElement('div'); e.className = `objet o-${nom} ${neuf ? 'nait' : ''}`; e.setAttribute('aria-hidden', 'true');
     e.style.cssText = `left:${x}%;bottom:${100 - y}%;--t:${t};z-index:${nom === 'arc' ? 1 : nom === 'lac' || nom === 'mare' ? 10 : Math.round(y)};--retard:${n * .25}s`;
-    e.innerHTML = `<svg viewBox="0 0 200 200">${DECORS[nom]}</svg>`; terre.append(e);
+    e.innerHTML = (nom !== 'ballon' && vignette(nom)) || `<svg viewBox="0 0 200 200">${DECORS[nom]}</svg>`; terre.append(e);
   });
 }
 // Un personnage de l'histoire venu habiter ici. Le toucher le fait bouger, et montre son mot en syllabes.
@@ -141,7 +141,7 @@ function poserAmi(terre, mot, places, neuf) {
 }
 function poserChateau(terre, i, neuf) {
   const e = document.createElement('button'); e.className = `objet o-chateau ${neuf ? 'nait' : ''}`; e.setAttribute('aria-label', 'Le château');
-  e.style.cssText = 'left:45%;bottom:46%;--t:300;z-index:54'; e.innerHTML = chateau(LECONS[i]);
+  e.style.cssText = 'left:45%;bottom:46%;--t:300;z-index:54'; e.innerHTML = vignette('château');
   e.onclick = () => { carillon([523, 659, 784, 1047]); etincelles(36, 'confetti'); };
   terre.append(e);
 }
@@ -250,7 +250,7 @@ function portes(i) {
   const G = PORTES.map(([nom, ami, a, b]) => ({ nom, ami, jeux: l.etapes.slice(a, b) })), finie = g => g.jeux.every(reussie);
   const permise = k => k === 0 || !!etat.toutOuvert || finie(G[k - 1]) || G[k].jeux.some(reussie), brille = G.findIndex((g, k) => permise(k) && !finie(g));
   app.innerHTML = `<div class="portes-ecran l-${l.son}"><div class="haut"><button class="rond" id="retour" aria-label="Retour au royaume">${ICONES.maison}</button><button class="son-titre" aria-label="Écouter le son ${l.son}">${l.son}</button><span class="rond vide"></span></div>
-    <div class="portes chateau l-${l.son}">${G.map((g, k) => `<button class="entree ${finie(g) ? 'finie' : ''} ${k === brille ? 'ici' : ''} ${permise(k) ? '' : 'loin'}" data-k="${k}"><svg class="ami" viewBox="0 0 200 200" aria-hidden="true">${PERSOS[g.ami].svg}</svg><span><b>${g.nom}</b><small>${g.jeux.map(e => e.titre).join(' · ')}</small><i aria-label="${g.jeux.filter(reussie).length} sur ${g.jeux.length}">${g.jeux.map(e => reussie(e) ? '★' : '☆').join('')}</i></span></button>`).join('')}</div></div>`;
+    <div class="portes chateau l-${l.son}">${G.map((g, k) => `<button class="entree ${finie(g) ? 'finie' : ''} ${k === brille ? 'ici' : ''} ${permise(k) ? '' : 'loin'}" data-k="${k}"><span class="ami" aria-hidden="true">${vignette(g.ami)}</span><span><b>${g.nom}</b><small>${g.jeux.map(e => e.titre).join(' · ')}</small><i aria-label="${g.jeux.filter(reussie).length} sur ${g.jeux.length}">${g.jeux.map(e => reussie(e) ? '★' : '☆').join('')}</i></span></button>`).join('')}</div></div>`;
   app.querySelector('#retour').onclick = accueil;
   app.querySelector('.son-titre').onclick = () => dire(l.son, .7);
   app.querySelectorAll('.entree').forEach(b => b.onclick = () => {

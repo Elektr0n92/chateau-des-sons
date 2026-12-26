@@ -1,8 +1,17 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=25'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-25';
+importScripts('sons.js?v=26'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-26';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
+  'atelier.css',
+  'atelier/avion.webp', 'atelier/ballon.webp', 'atelier/bouche.webp', 'atelier/buisson.webp', 'atelier/cabane.webp',
+  'atelier/caribou.webp', 'atelier/chateau.webp', 'atelier/ciel-m.webp', 'atelier/ciel.webp', 'atelier/coq.webp',
+  'atelier/cour-m.webp', 'atelier/cour.webp', 'atelier/cygne.webp', 'atelier/dauphin.webp', 'atelier/douche.webp',
+  'atelier/ecole.webp', 'atelier/fee.webp', 'atelier/fontaine.webp', 'atelier/gateau.webp', 'atelier/hibou.webp',
+  'atelier/ile.webp', 'atelier/kiwi.webp', 'atelier/koala.webp', 'atelier/lecture-m.webp', 'atelier/lecture.webp',
+  'atelier/lune.webp', 'atelier/moto.webp', 'atelier/moulin.webp', 'atelier/nuage.webp', 'atelier/palais-m.webp',
+  'atelier/palais.webp', 'atelier/pont.webp', 'atelier/renard.webp', 'atelier/ruche.webp', 'atelier/serpent.webp',
+  'atelier/taxi.webp', 'atelier/tente.webp', 'atelier/tigre.webp', 'atelier/usine.webp', 'atelier/zebre.webp',
   'theatre.css', 'theatre.js', 'suites.css', 'suites.js',
   'papier/ailes.webp', 'papier/balise.webp', 'papier/fete-mobile.webp', 'papier/fete.webp', 'papier/lampion.webp', 'papier/lanternes-mobile.webp', 'papier/lanternes.webp', 'papier/moulin-mobile.webp', 'papier/moulin.webp', 'papier/phare-mobile.webp', 'papier/phare.webp', 'papier/tour.webp',
   'papier/jardin-mobile.webp', 'papier/vallee-mobile.webp', 'papier/prairie-mobile.webp', 'papier/rivage-mobile.webp',

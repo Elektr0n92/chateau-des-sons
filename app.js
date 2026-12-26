@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 25; // le même numéro que dans sw.js
+const VERSION = 26; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -164,7 +164,10 @@ function carillon(notes = [659, 880]) {
   if (!ctx) return;
   notes.forEach((f, i) => {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .12;
-    o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(micro.sourd ? .018 : .055, t + .014);
+    g.gain.exponentialRampToValueAtTime(.0001,t + .38);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .5);
   });
 }
@@ -489,7 +492,7 @@ function creerPerso(scene, mot, [x, y], t) {
   e.className = 'perso ' + p.entre; e.dataset.mot = mot; e.disabled = true; e.setAttribute('aria-label', mot);
   const theatre = scene.classList.contains('theatre');
   const papier = theatre ? Theatre.dessin(mot) : scene.classList.contains('plaine') && Plaine.dessins[mot];
-  e.innerHTML = papier ? `<span aria-hidden="true">${papier}</span>` : `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
+  e.innerHTML = scene.classList.contains('terre') && vignette(mot) ? `<span>${vignette(mot)}</span>` : papier ? `<span aria-hidden="true">${papier}</span>` : `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
   e.style.cssText = `left:${x}%;bottom:${y}%;--t:${t}`;
   scene.append(e);
   if (theatre) Theatre.entrer(scene, e, mot);
@@ -765,7 +768,7 @@ const JEUX = {
         return `<button data-m="${mot}">${m[0] !== m[0].toLowerCase() ? html.replace(/(^|>)([a-zé])/, (_, a, l) => a + l.toUpperCase()) : html}${point}</button>`;
       }).join('')}</div>`;
       const ecouter = () => j.plateau.querySelectorAll('.phrase button').forEach(b => { b.onclick = () => dire(b.dataset.m, .75); });
-      await choisir(j, melange(images), x => x === images[0], x => x, async () => {
+      await choisir(j, melange(images), x => x === images[0], illustrerPhrase, async () => {
         rate(phrase);
         j.plateau.querySelector('.zone').innerHTML = dessin('couleur'); ecouter();
         await j.consigne('toucheMot');
@@ -828,12 +831,16 @@ function guider(fait) {
   const ou = appareil(), [titre, etapes] = GUIDES[ou];
   // Apple n'autorise aucun site à ouvrir l'installation : sur iPad et iPhone, le bouton ouvre au mieux le menu Partager.
   const partage = /^ip/.test(ou) && !!navigator.share, bouton = !fait && (invite || partage);
-  app.innerHTML = `<div class="garde offre guide-installer"><img src="icones/icone-180.png" alt="" width="84" height="84"><h1>Le château des sons</h1>
-    <p>${fait ? "C'est installé ! Ferme cette page et ouvre le jeu avec sa nouvelle icône." : "Un jeu gratuit pour apprendre à lire. Installe-le : il s'ouvrira en plein écran, sans barre ni lien, même sans Internet."}</p>
+  app.innerHTML = `<div class="guide-installer"><div class="couverture"><h1>Le château<br>des sons</h1>
+    <button class="gros" id="jouerIci">${SUITE} Jouer</button></div><div class="installer">
+    <p>${fait ? "C'est installé ! Ferme cette page et ouvre le jeu avec sa nouvelle icône." : "Apprendre à lire en jouant, même hors ligne après installation."}</p>
     ${bouton ? '<button class="gros" id="installerJeu">Installer le jeu</button>' : ''}
     ${bouton && partage ? "<p>Dans le menu qui s'ouvre, choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</p>" : ''}
-    ${fait || invite ? '' : `<h2>${bouton ? "Tu ne le vois pas dans ce menu ?" : titre}</h2><ol>${etapes.map(e => `<li><span>${e}</span></li>`).join('')}</ol>`}
-    <button class="${bouton ? 'discret' : 'gros clair'}" id="jouerIci">Jouer ici, sans installer</button></div>`;
+    ${fait || invite ? '' : `<details><summary>${bouton ? "Tu ne le vois pas dans ce menu ?" : titre}</summary><ol>${etapes.map(e => `<li><span>${e}</span></li>`).join('')}</ol></details>`}
+    </div></div>`;
+  app.querySelector('details')?.addEventListener('toggle', e => {
+    if (e.target.open) e.target.scrollIntoView({block:'end'});
+  });
   app.querySelector('#jouerIci').onclick = () => { accueil(); ouvrirEcoute(); };
   if (bouton) app.querySelector('#installerJeu').onclick = async () => {
     if (!invite) return navigator.share({ title: 'Le château des sons', url: location.href }).catch(() => {}); // menu refermé

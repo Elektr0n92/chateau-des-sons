@@ -48,7 +48,7 @@ const etapesDe = l => {
 const CIEL = [
   { nom: 'Les voyelles', lettres: ['a', 'e', 'i', 'o', 'u', 'y', 'é'], figure: "Une couronne !", nuit: ['#2a2462', '#6d58b8', '#e7a6c8'],
     places: { a: [12, 34], e: [31, 56], i: [50, 24], o: [69, 56], u: [88, 34], y: [77, 86], é: [23, 86] }, dessin: 'M12 34 31 56 50 24 69 56 88 34 77 86H23Z',
-    jardin: { abeille: [30, 66, 12], renard: [13, 34, 20], iris: [38, 24, 15], orange: [55, 12, 9], tortue: [24, 4, 15], cygne: [84, 46, 19], éléphant: [59, 36, 25] },
+    jardin: { abeille: [30, 66, 12], renard: [13, 34, 20], iris: [38, 24, 15], orange: [41, 5, 10], tortue: [24, 4, 15], cygne: [84, 46, 19], éléphant: [59, 36, 25] },
     conte: etape('v-conte', 'Histoire', '✨', 'conte', { ciel: true, decor: 'jardin', debut: "Il était une fois un jardin, tout calme et tout vide.", fin: "Les amis se reposent dans le jardin. Tu as créé toute l'histoire.", pas: [
       { dit: "Une fleur violette pousse dans l'herbe : un iris. Quelle lettre chante au début ?", mot: 'iris', lettre: 'i', parmi: ['i', 'a', 'o'], x: 22, y: 8, t: 1.1,
         suite: "Un iris ! Il sent très bon." },
@@ -66,7 +66,7 @@ const CIEL = [
         geste: { dit: "Touche la tortue pour l'aider à avancer.", touche: 'tortue', va: [[26, 3], [40, 4]] } }] }) },
   { nom: 'Le cerf-volant', lettres: ['l', 'm', 'r', 's'], figure: "Un cerf-volant !", nuit: ['#152a5c', '#3a6db0', '#a9e0e8'],
     places: { l: [50, 20], m: [22, 47], r: [78, 47], s: [50, 84] }, dessin: 'M50 20 78 47 50 84 22 47Z',
-    jardin: { lune: [87, 72, 13], moulin: [20, 36, 30], ruche: [48, 10, 16], sapin: [64, 40, 27] } },
+    jardin: { lune: [87, 72, 13], moulin: [20, 36, 30], ruche: [37, 8, 16], sapin: [64, 40, 27] } },
   { nom: 'Le cœur', lettres: ['f', 'v', 'n', 'p', 'd'], figure: "Un cœur !", nuit: ['#3b1d56', '#a2458f', '#ffc2b0'],
     places: { f: [20, 30], v: [50, 42], n: [80, 30], p: [31, 72], d: [69, 72] }, dessin: 'M50 42C42 8 6 14 14 44 20 64 40 80 50 94 60 80 80 64 86 44 94 14 58 8 50 42Z',
     jardin: { fontaine: [48, 34, 22], vache: [17, 12, 24], nuage: [80, 76, 18], pont: [78, 40, 26], doudou: [40, 4, 13] } },
@@ -138,8 +138,18 @@ function poserAmiCiel(jardin, l, [x, y, t], ne) {
   const mot = LETTRE[l].ami, e = document.createElement('button');
   e.className = 'ami-ciel' + (ne ? ' nait' : ''); e.dataset.ami = mot; e.setAttribute('aria-label', mot);
   e.style.cssText = `left:${x}%;bottom:${y}%;--t:${t};z-index:${100 - Math.round(y)}`;
-  e.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true">${dessinDe(mot)}</svg>`;
-  e.onclick = () => { animer(e, 'bondit', 700); dire(mot, .75); };
+  e.innerHTML = imageDe(mot);
+  e.onclick = () => {
+    animer(e, 'bondit', 700); dire(mot, .75);
+    jardin.querySelector('.etiquette')?.remove();
+    const nom = document.createElement('div');
+    nom.className = 'etiquette'; nom.innerHTML = dessinerSyllabes(mot,'couleur');
+    nom.style.cssText = `bottom:calc(${y}% + ${e.offsetHeight}px + 6px);left:${x}%`;
+    jardin.append(nom);
+    const marge = nom.offsetWidth / 2 + 8;
+    nom.style.left = Math.max(marge,Math.min(jardin.clientWidth-marge,jardin.clientWidth*x/100)) + 'px';
+    setTimeout(()=>nom.remove(),2600);
+  };
   jardin.append(e); return e;
 }
 

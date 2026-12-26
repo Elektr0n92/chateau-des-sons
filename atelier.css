@@ -1,0 +1,104 @@
+/* Le livre d'accueil et les décors de l'atelier. Les images restent au bord
+   des exercices : aucune animation de fond pendant le déchiffrage. */
+:root{--ombre-carte:0 4px 0 #d9b795,0 8px 16px #583c5f21,inset 0 0 0 2px #fff;--feuille:#fffdf6}
+.guide-installer{position:absolute;inset:0;height:100dvh;padding:0;display:block;background:var(--feuille);text-align:center;overflow-y:auto}
+.couverture{height:clamp(360px,calc(100dvh - 142px),94dvh);background:linear-gradient(#5335672e,transparent 46%),url(atelier/palais.webp) center 48% / cover;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(20px,env(safe-area-inset-top)) 12px 32px}
+.couverture h1{color:#372254;font-weight:700;letter-spacing:-.04em;font-size:clamp(35px,8.2vh,84px);line-height:1.04;paint-order:stroke;-webkit-text-stroke:.13em #fff7da;text-shadow:0 .075em #d29768,0 .11em .16em #41204166}
+#jouerIci,.accueil .jouer{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#168980,#086568);box-shadow:0 5px #154c55,0 10px 24px #25122150,inset 0 0 0 3px #fff6cf;border-radius:48px;color:white;font-size:clamp(22px,3.8vh,32px);padding:10px 34px;min-height:62px}
+#jouerIci svg,.accueil .jouer svg{width:1em;height:1em}
+.installer{padding:16px max(16px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px;background:var(--feuille);font-size:clamp(15px,2.1vh,18px)}
+.installer details{max-width:560px}
+.installer summary{color:#0a6463;font-weight:700;padding:8px;cursor:pointer}
+.installer li{background:#f0ecfa}
+@media(orientation:portrait){
+  .couverture{background-image:url(atelier/palais-m.webp);background-position:50% 42%;padding-top:7vh}
+  .couverture h1{font-size:clamp(36px,12vw,76px)}
+}
+@media(max-height:500px){
+  .couverture{height:calc(100dvh - 96px);min-height:235px;align-items:flex-start;justify-content:center;padding-left:4vw;gap:20px}
+  .couverture h1{font-size:clamp(28px,6vw,48px)}
+  .installer{padding:9px;gap:3px}
+}
+img.vignette{object-fit:contain;filter:drop-shadow(0 3px 2px #462b4033);pointer-events:none;user-select:none;-webkit-user-drag:none}
+.ami-ciel img,.objet > img,.terre .perso img,.entree .ami img{display:block;width:100%;height:100%;object-position:center bottom}
+.ami-ciel.bondit img,.objet.nait img,.terre .perso.joue img{animation:hop-papier .65s ease-out}
+@keyframes hop-papier{40%{translate:0 -14%;rotate:-5deg}72%{translate:0 0;rotate:4deg}}
+.page-ciel.vue{background:linear-gradient(180deg,color-mix(in srgb,var(--n1) 32%,transparent),transparent 74%),url(atelier/ciel.webp) center / 100% 100%}
+.jardin-ciel{background:none}
+.jardin-ciel .etiquette{pointer-events:none;z-index:150;background:#fff9e6;box-shadow:var(--ombre-carte);padding:4px 14px}
+.lettre-ciel .branches{fill:#dfddf4;stroke:#9b97d4;stroke-width:6}
+.lettre-ciel.e1 .branches{fill:#f4e3fa;stroke:#d69fe2}
+.lettre-ciel.e2 .branches{fill:#fff0ac;stroke:#d7ad60}
+.lettre-ciel.e3 .branches{fill:#ffdc5d;stroke:#e79b28}
+.lettre-ciel svg{filter:drop-shadow(0 3px 0 #33235955) drop-shadow(0 4px 6px #24163b66)}
+.lettre-ciel.ici svg{filter:drop-shadow(0 0 8px #fff3a7)}
+.lettre-ciel.ici .branches{stroke:#ffcf62}
+.lettre-ciel text{fill:#35295b}
+.lettre-ciel.loin{opacity:.68}
+.accueil .haut h1,.accueil .haut .discret,.panneau,.accueil .haut .rond,.portes-ecran .rond:not(.vide),.partie .sortie{background:var(--feuille);box-shadow:0 3px 0 #60497442,0 5px 13px #32194f20}
+.accueil .haut h1,.panneau{border:2px solid #fff3cf}
+.accueil .haut .discret{color:#372254}
+.accueil .haut h1{line-height:1.2}
+.accueil .haut .rond{border:2px solid #ffe6aa}
+.accueil .jouer{padding:8px 26px;font-size:clamp(20px,3.2vh,28px)}
+@media(orientation:portrait){.page-ciel.vue{background-image:url(atelier/ciel-m.webp);background-repeat:no-repeat;background-size:100% 100%}}
+@media(max-width:480px){.accueil .haut{gap:7px;left:10px;right:10px}.accueil .haut h1{font-size:clamp(13px,3.7vw,18px);padding:6px 9px}.accueil .haut .discret{font-size:15px;padding-inline:8px}}
+.terre .panneau{pointer-events:none;z-index:55;box-shadow:0 3px 0 #815b3a42}
+.terre .panneau i{color:#94510d}
+.terre .sol-r{background:linear-gradient(transparent 0%,var(--sol) 26%,var(--sol) 100%),radial-gradient(70% 34% at 20% 0,var(--loin) 98%,transparent),radial-gradient(70% 30% at 80% 6%,var(--loin) 98%,transparent)}
+.terre .sol-r::after{content:'';position:absolute;inset:8% 0 0;opacity:.34;background:radial-gradient(ellipse at 9% 12%,#fff 0 2px,transparent 3px) 0 0/76px 57px,radial-gradient(ellipse at 78% 68%,#fff9c9 0 3px,transparent 4px) 0 0/92px 87px;pointer-events:none}
+.terre .lointain::before{background:linear-gradient(0deg,var(--ciel-r),transparent),url(atelier/lecture.webp) center 45%/cover}
+.terre .chemin{filter:drop-shadow(0 3px 1px #34244822)}
+.terre .chemin path{stroke:#b88c69}
+.terre .chemin path+path{stroke:#fff1cc}
+.terre .objet.o-chateau img{transform-origin:bottom;scale:.91;filter:drop-shadow(0 5px 4px #542e524d)}
+.terre[data-l="0"] .o-chateau img{filter:hue-rotate(184deg)}
+.terre[data-l="2"] .o-chateau img{filter:hue-rotate(50deg)}
+.terre[data-l="3"] .o-chateau img{filter:hue-rotate(-48deg)}
+body:has(.portes-ecran){background:url(atelier/cour.webp) center/cover}
+.portes-ecran .son-titre{background:var(--feuille);box-shadow:var(--ombre-carte);border:4px solid #edc787;border-radius:36px}
+.portes-ecran .portes{background:none;border:0;margin:0;padding:3vh 2vw 5vh;gap:clamp(16px,3vw,60px);align-items:stretch}
+.portes .entree{background:linear-gradient(180deg,#fff3cb,#fffdf5 70%);border:6px solid #fffdf7;box-shadow:0 0 0 3px #b77546,0 8px 0 #a86940,0 12px 20px #59364444,inset 0 0 0 2px #f4d197;border-radius:50% 50% 28px 28px / 33% 33% 28px 28px;color:#33224e;gap:2vh;justify-content:center;padding:18px 8px}
+.portes .entree:nth-child(2){background:linear-gradient(#cff1e9,#fffdf7 78%)}
+.portes .entree:nth-child(3){background:linear-gradient(#eddaf8,#fffdf7 78%)}
+.portes .entree.ici{border-color:#ffe48b;box-shadow:0 0 0 4px #bd6416,0 8px 0 #99493b,0 0 28px #ffeb73,inset 0 0 0 2px white}
+.portes .entree.loin{opacity:1;filter:saturate(.28) brightness(.93)}
+.portes .entree .ami{display:block;position:relative}
+.portes .entree i{color:#9e5608}
+.portes .entree small{line-height:1.3}
+.portes .entree.finie i{color:#087976}
+@media(orientation:portrait){
+  body:has(.portes-ecran){background-image:url(atelier/cour-m.webp)}
+  .portes-ecran .portes{padding:1vh 2vw 3vh;gap:clamp(15px,2.3vh,32px)}
+  .portes .entree{border-radius:34px;flex-direction:row;gap:4vw;text-align:left;justify-content:flex-start;padding:4px 4vw}
+  .portes .entree .ami{width:min(24vw,14vh);height:min(24vw,14vh)}
+}
+@media(max-height:510px){.portes-ecran{gap:10px}.portes .entree{border-width:3px;gap:3px;padding:5px}.portes .entree .ami{width:16vh;height:16vh}.portes .entree small{font-size:14px}.portes .entree i{font-size:17px}}
+.partie:not(:has(.conte)){background:url(atelier/lecture.webp) center / 100% 100%;--ombre:#daba97}
+@media(orientation:portrait){.partie:not(:has(.conte)){background-image:url(atelier/lecture-m.webp)}}
+.partie:not(:has(.conte)) .pied .parole{background:var(--feuille);box-shadow:var(--ombre-carte)}
+.partie:not(:has(.conte)) .guide{filter:drop-shadow(0 2px 0 white) drop-shadow(0 3px 2px #23214a30)}
+.partie:not(:has(.conte)) .points{padding:9px 13px;border-radius:32px;background:#fffaf0ea;box-shadow:0 3px 0 #73593c30;gap:8px}
+.partie .points:empty{display:none}
+.partie:not(:has(.conte)) .points i{background:#efe4d4;border:2px solid #896855}
+.partie:not(:has(.conte)) .points i.fait{background:#ffc54b;border-color:#ac6014;box-shadow:0 0 5px #ffe4a0}
+.plateau:not(.conte) :is(.grande-lettre,.mot-image,.modele,.ardoise,.choix button,.grille button,.arcs button,.copain,.choix-muette button,.blocs button,.outils button){box-shadow:var(--ombre-carte)}
+.plateau:not(.conte) :is(.grande-lettre,.mot-image,.modele,.ardoise,.grille button:not(.bon),.arcs button:not(.bon),.choix button:not(.bon)){background:linear-gradient(#fffefb,#fff8e9)}
+.plateau .ardoise{outline:6px solid #b47548;outline-offset:0;box-shadow:0 7px 0 6px #855034,0 12px 21px #5e323d30!important}
+.ardoise .creux{stroke:#ddd4ef}
+.plateau .mot-image img{margin:8px 0}
+.plateau .choix img.vignette{width:1.45em;height:1.45em;vertical-align:middle}
+.plateau:has(.phrase) .choix img.vignette{width:1.05em;height:1.22em}
+.plateau .choix button {border-radius:clamp(16px,3vw,30px)}
+.plateau .choix button.bon,.plateau .grille button.bon{box-shadow:0 4px 0 #cb811c,0 4px 24px #ffcb6288}
+.plateau .grille button.bon{background:#ffd667}
+.plateau .modele{box-shadow:0 4px 0 #d99a61,inset 0 0 0 3px #efbb6e!important}
+.plateau:not(.conte) .mot,.plateau .phrase{filter:drop-shadow(0 2px 1px #fff9)}
+@media(max-width:500px){.plateau .choix{gap:10px}.plateau .choix button:has(img){height:min(24vh,34vw)}.plateau:has(.phrase) .choix img.vignette{width:1.26em;height:1.3em}}
+@media(max-height:460px){
+  .partie:not(:has(.conte)){gap:5px}
+  .partie:not(:has(.conte)) .pied{min-height:60px}
+  .partie:not(:has(.conte)) .pied .guide{height:58px;width:50px}
+  .partie:not(:has(.conte)) .sortie{width:44px;height:44px;padding:9px}
+  .plateau .ardoise{height:55vh}
+}

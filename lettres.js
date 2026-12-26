@@ -4,7 +4,22 @@
 // L'image d'un mot : un émoji, ou le dessin de l'histoire ou du décor.
 const EN_DECOR = { moulin: 'moulin', ruche: 'ruche', sapin: 'sapins', fontaine: 'fontaine', nuage: 'nuages', pont: 'pont', tente: 'tente', cabane: 'cabane', buisson: 'buissons' };
 const dessinDe = mot => PERSOS[mot]?.svg || DECORS[EN_DECOR[mot]] || '';
-const imageDe = mot => MOTS[mot]?.img || (dessinDe(mot) && `<svg class="vignette" viewBox="0 0 200 200" aria-hidden="true">${dessinDe(mot)}</svg>`);
+// Le même dessin dans la leçon, la constellation et le royaume.
+const ALBUM = new Set('renard lune cygne fée serpent dauphin tigre ballon zèbre gâteau koala coq hibou kiwi taxi château moulin ruche fontaine nuage pont tente cabane buisson bouche douche moto caribou avion île usine école'.split(' '));
+const PAPIER = new Set('abeille iris éléphant orange tortue lama mare mur ami rame bijou loulou cheval vache chat mouche chou roi voiture poire voile étoile sapin doudou'.split(' '));
+function vignette(mot) {
+  const dossier = ALBUM.has(mot) ? 'atelier' : PAPIER.has(mot) ? 'papier' : null;
+  if (!dossier) return '';
+  const nom = mot === 'doudou' ? 'ours' : mot.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return `<img class="vignette" draggable="false" alt="${mot}" src="${dossier}/${nom}.webp">`;
+}
+const symboles = new Map(Object.entries(MOTS).filter(([m,info])=>info.img && vignette(m)).map(([m,info])=>[info.img,m]));
+symboles.set('🛶','rame');
+function illustrerPhrase(s) {
+  for (const [symbole,mot] of symboles) s = s.replaceAll(symbole,vignette(mot));
+  return s;
+}
+const imageDe = mot => vignette(mot) || MOTS[mot]?.img || (dessinDe(mot) && `<svg class="vignette" viewBox="0 0 200 200" aria-hidden="true">${dessinDe(mot)}</svg>`);
 const grande = l => l.toLocaleUpperCase('fr');
 
 // Le geste de chaque lettre, trait par trait, dans l'ordre et le sens de l'écriture (cadre 100 × 120, ligne du bas à 90).
