@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 23; // le même numéro que dans sw.js
+const VERSION = 24; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -80,7 +80,8 @@ async function rangerVoix(cle, son) {
 /* ---------- Son ---------- */
 let ctx;
 function reveillerSon() {
-  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); }
+  catch { return; }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 document.addEventListener('pointerdown', reveillerSon);
@@ -89,7 +90,38 @@ function voixFr() {
   const v = speechSynthesis.getVoices().filter(x => /^fr/i.test(x.lang));
   return v.find(x => x.localService && /fr.FR/i.test(x.lang)) || v.find(x => x.localService) || v[0];
 }
-function taire() { if (window.speechSynthesis) speechSynthesis.cancel(); if (taire.source) { try { taire.source.stop(); } catch { /* déjà fini */ } taire.source = null; } }
+// Lecteur multimédia réutilisé : la première lecture est lancée dans le geste
+// d'ouverture, y compris si le contexte Web Audio reste suspendu sur mobile.
+const lecteurVoix = new Audio();
+let arreterMedia;
+function media(texte) {
+  const blob = voix.get(texte);
+  const url = blob ? URL.createObjectURL(blob) : 'sons/' + SONS[texte];
+  return new Promise((ok, erreur) => {
+    let fini = false;
+    const fin = succes => {
+      if (fini) return;
+      fini = true;
+      clearTimeout(limite);
+      lecteurVoix.onended = lecteurVoix.onerror = lecteurVoix.onplaying = null;
+      lecteurVoix.pause();
+      arreterMedia = null;
+      if (blob) URL.revokeObjectURL(url);
+      if (succes) ok(); else erreur(new Error('Lecture audio indisponible'));
+    };
+    let limite = setTimeout(() => fin(false), 6000);
+    arreterMedia = () => fin(true);
+    lecteurVoix.onended = () => fin(true);
+    lecteurVoix.onerror = () => fin(false);
+    lecteurVoix.onplaying = () => {
+      clearTimeout(limite);
+      limite = setTimeout(() => fin(false), 3000 + 1000 * (lecteurVoix.duration || 20));
+    };
+    lecteurVoix.src = url;
+    lecteurVoix.play().catch(() => fin(false));
+  });
+}
+function taire() { arreterMedia?.(); if (window.speechSynthesis) speechSynthesis.cancel(); if (taire.source) { try { taire.source.stop(); } catch { /* déjà fini */ } taire.source = null; } }
 function synthese(texte, vitesse) {
   if (!window.speechSynthesis) return pause(600);
   return new Promise(res => {
@@ -109,8 +141,14 @@ async function dire(texte, vitesse = 0.8) {
   const tour = taire.tour = (taire.tour || 0) + 1;
   micro.sourd = true; document.body.classList.add('parle');
   try {
+    const disponible = voix.has(texte) || SONS[texte];
+    if (disponible && (app.querySelector('.conte, .bibliotheque') || ctx?.state !== 'running')) {
+      try { await media(texte); return; } catch { /* Deuxième voie : Web Audio. */ }
+      if (tour !== taire.tour) return;
+    }
     const son = voix.get(texte) || (SONS[texte] && await (await fetch('sons/' + SONS[texte])).blob());
-    if (son && ctx) {
+    if (tour !== taire.tour) return;
+    if (son && ctx?.state === 'running') {
       const tampon = await ctx.decodeAudioData(await son.arrayBuffer());
       if (tour !== taire.tour) return; // une autre phrase a pris la place
       await new Promise(res => {
@@ -281,7 +319,7 @@ async function jouer(etape, apercu = false) {
   try {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
-    if (apercu) return quitter();
+    if (apercu) { location.replace(location.pathname + location.search + "#histoires"); return location.reload(); }
     const avant = nbCadeaux();
     const premiere = !etat.faits[etape.id];
     etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1;
@@ -448,11 +486,13 @@ function creerLecteur(j, zone, montrer) {
 function creerPerso(scene, mot, [x, y], t) {
   const p = PERSOS[mot], e = document.createElement('button');
   e.className = 'perso ' + p.entre; e.dataset.mot = mot; e.disabled = true; e.setAttribute('aria-label', mot);
-  const papier = scene.classList.contains('plaine') && Plaine.dessins[mot];
+  const theatre = scene.classList.contains('theatre');
+  const papier = theatre ? Theatre.dessin(mot) : scene.classList.contains('plaine') && Plaine.dessins[mot];
   e.innerHTML = papier ? `<span aria-hidden="true">${papier}</span>` : `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
   e.style.cssText = `left:${x}%;bottom:${y}%;--t:${t}`;
   scene.append(e);
-  if (papier) Plaine.entrer(scene, e, mot);
+  if (theatre) Theatre.entrer(scene, e, mot);
+  else if (papier) Plaine.entrer(scene, e, mot);
   return e;
 }
 function animer(e, classe, ms = 900) {
@@ -480,9 +520,10 @@ function gesteConte(scene, g) {
       e.onclick = () => {
         if (e.pose) return;
         aider(false); vit(e); carillon([660 + coups * 110, 880 + coups * 110]); if (SONS['bruit:' + g.touche]) dire('bruit:' + g.touche);
-        if (g.touche === 'caribou' && scene.classList.contains('plaine')) Plaine.avancer(scene, e, g.va[coups]);
+        if (scene.classList.contains('theatre')) Theatre.action(scene, e, g, g.va?.[coups]);
+        else if (g.touche === 'caribou' && scene.classList.contains('plaine')) Plaine.avancer(scene, e, g.va[coups]);
         else if (g.va) [e.style.left, e.style.bottom] = g.va[coups].map(n => n + '%');
-        if (g.tour) animer(e, 'tour', 2600);
+        if (g.tour && !scene.classList.contains('theatre')) animer(e, 'tour', 2600);
         coups++;
         if (g.toutes) { e.pose = true; e.classList.add('allume'); }
         if (g.toutes ? sources.every(x => x.pose) : coups >= (g.va?.length || 1)) { sources.forEach(x => { x.pose = true; }); setTimeout(finir, g.tour ? 2600 : 1300); }
@@ -510,7 +551,7 @@ function gesteConte(scene, g) {
           const c = proche.c; restent.delete(c.dataset.mot);
           e.pose = true; e.classList.remove('prenable'); c.append(e); // il suivra celui qui le reçoit
           e.style.left = g.place[0] * 100 + '%'; e.style.bottom = g.place[1] * 100 + '%'; e.style.setProperty('--t', g.taille * getComputedStyle(c).getPropertyValue('--t'));
-          if (scene.classList.contains('plaine')) Plaine.poser(e, o);
+          Plaine.poser(e, o);
           vit(c); carillon([660, 880, 1100]);
           if (g.tour) setTimeout(() => {
             if (scene.classList.contains('plaine')) Plaine.rouler(scene, c, true);
@@ -556,6 +597,7 @@ const JEUX = {
     j.plateau.innerHTML = `<div class="decor ${decor}"><div class="astres" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="sol"></div></div><div class="lecture"></div>`;
     const scene = j.plateau.querySelector('.decor'), carte = j.plateau.querySelector('.lecture');
     if (decor === 'plaine') Plaine.installer(scene);
+    else Theatre.installer(scene, decor);
     let ici;
     const apparaitre = async mot => {
       [[ici.x, ici.y], ...(ici.aussi || [])].forEach((p, i) => creerPerso(scene, mot, p, ici.t).style.setProperty('--retard', i * .22 + 's'));
@@ -585,6 +627,7 @@ const JEUX = {
         await j.attendre(fait);
         if (p.geste.puis) await raconter(p.geste.puis);
       }
+      if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
       j.points(n + 1, pas.length);
       await j.pause(500);
     }
@@ -983,13 +1026,4 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-// Lien de démonstration isolé. Aucun résultat ni réglage de l'enfant n'est enregistré.
-if (location.hash === '#caribou') {
-  app.innerHTML = `<div class="livre-plaine"><h1>La plaine du caribou</h1>
-    <button class="gros">Ouvrir le livre</button><small>Essai sans micro</small></div>`;
-  app.querySelector('button').onclick = () => {
-    reveillerSon();
-    Object.assign(etat, {ecoute:false, micro:false, niveau:2});
-    jouer(LECONS.flatMap(l => l.etapes).find(e => e.decor === 'plaine'), true);
-  };
-} else demarrer();
+if (!Theatre.accueil(location.hash.slice(1))) demarrer();

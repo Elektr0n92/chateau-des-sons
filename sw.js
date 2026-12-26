@@ -1,9 +1,20 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=23'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-23';
+importScripts('sons.js?v=24'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-24';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
-  'papier/bijou.webp', 'papier/corps.webp', 'papier/loulou.webp', 'papier/moto.webp', 'papier/ours.webp', 'papier/patte.webp', 'papier/paysage.webp', 'papier/repos.webp', 'papier/roue.webp', 'papier/sapin.webp', 'papier/soleil.webp', 'papier/sommeil.webp', 'papier/tete.webp',
+  'theatre.css', 'theatre.js',
+  'papier/jardin-mobile.webp', 'papier/vallee-mobile.webp', 'papier/prairie-mobile.webp', 'papier/rivage-mobile.webp',
+  'papier/abeille.webp', 'papier/ami.webp', 'papier/bijou.webp', 'papier/chat.webp', 'papier/cheval.webp',
+  'papier/cheval0.webp', 'papier/cheval1.webp', 'papier/cheval2.webp', 'papier/cheval3.webp', 'papier/chou.webp',
+  'papier/corps.webp', 'papier/elephant.webp', 'papier/elephant0.webp', 'papier/elephant1.webp', 'papier/elephant2.webp',
+  'papier/elephant3.webp', 'papier/etoile.webp', 'papier/iris.webp', 'papier/jardin.webp', 'papier/lama.webp',
+  'papier/lama0.webp', 'papier/lama1.webp', 'papier/lama2.webp', 'papier/lama3.webp', 'papier/loulou.webp',
+  'papier/mare.webp', 'papier/moto.webp', 'papier/mouche.webp', 'papier/mur.webp', 'papier/orange.webp',
+  'papier/ours.webp', 'papier/patte.webp', 'papier/paysage.webp', 'papier/poire.webp', 'papier/prairie.webp',
+  'papier/rame.webp', 'papier/repos.webp', 'papier/rivage.webp', 'papier/roi.webp', 'papier/roue.webp',
+  'papier/sapin.webp', 'papier/soleil.webp', 'papier/sommeil.webp', 'papier/tete.webp', 'papier/tortue.webp',
+  'papier/vache.webp', 'papier/vallee.webp', 'papier/voile.webp', 'papier/voiture.webp',
   'ecoute.js', 'royaume.js', 'lettres.js', 'ciel.js', 'app.js', 'manifest.webmanifest',
   'polices/andika-latin-400-normal.woff2', 'polices/andika-latin-700-normal.woff2',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
@@ -26,8 +37,21 @@ function ranger() {
   })().catch(() => {}).finally(() => { rangement = null; });
 }
 self.addEventListener('message', e => { if (e.data === 'ranger') e.waitUntil(ranger()); });
+// Les lecteurs multimédias mobiles demandent parfois un fragment du MP3.
+// Répondre avec la plage demandée même si le fichier complet est en cache.
+async function lireExtrait(requete, reponse) {
+  const plage = /^bytes=(\d+)-(\d*)$/.exec(requete.headers.get('range') || '');
+  if (!plage || reponse.status !== 200 || !new URL(requete.url).pathname.endsWith('.mp3')) return reponse;
+  const donnees = await reponse.blob();
+  const debut = Number(plage[1]), fin = Math.min(donnees.size - 1, plage[2] ? Number(plage[2]) : Infinity);
+  if (debut > fin) return new Response(null, {status:416,headers:{'Content-Range':'bytes */'+donnees.size}});
+  return new Response(donnees.slice(debut,fin+1), {status:206, headers:{
+    'Content-Type':'audio/mpeg', 'Accept-Ranges':'bytes', 'Content-Length':String(fin-debut+1),
+    'Content-Range':`bytes ${debut}-${fin}/${donnees.size}`
+  }});
+}
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Le jeu d'abord dans sa version, sinon une ancienne pourrait répondre pendant le rangement.
-  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || caches.match(e.request, { ignoreSearch: true })).then(r => r ? lireExtrait(e.request, r) : fetch(e.request)));
 });

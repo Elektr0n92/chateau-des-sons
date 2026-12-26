@@ -1,0 +1,125 @@
+.bibliotheque {height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px 0;text-align:center}
+.bibliotheque header {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 28px}
+.bibliotheque h1 {font-size:clamp(23px,4vw,36px)}
+.essai-son,.bibliotheque a {background:var(--neige);color:var(--action);display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:26px;font-size:17px}
+.essai-son svg {width:24px;height:24px}
+.parle .essai-son {background:#ffe58a}
+.livres {width:min(100%,1080px);display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.livres button {flex:0 1 31%;position:relative;overflow:hidden;border:5px solid var(--neige);border-radius:26px;padding:0;box-shadow:0 5px 0 #59487642;background:center/cover;aspect-ratio:1.55}
+.livres button:only-child {flex-basis:620px}
+.livres img {width:65%;height:72%;object-fit:contain;position:absolute;left:17.5%;bottom:23%;filter:drop-shadow(0 3px 4px #31215555)}
+.livres span {position:absolute;bottom:0;left:0;right:0;background:var(--neige);padding:5px 2px;font-size:clamp(15px,1.8vw,20px)}
+.bibliotheque p {font-size:15px}
+@media(max-width:780px){
+  .livres button {flex-basis:46%;aspect-ratio:1.04}
+  .livres {gap:12px}
+  .livres img {height:60%;bottom:34%}
+  .livres span {height:33%;display:grid;place-items:center;line-height:1.1}
+}
+.theatre .sol {display:none}
+.theatre .fond-livre,.theatre .premier-plan,.theatre .defi {position:absolute;inset:0;pointer-events:none}
+.theatre .fond-livre {background:center / 100% 100%;transform:scale(1.075);transition:transform 2.4s ease-in-out,filter 2s}
+.theatre.panoramique .fond-livre {transform:scale(1.12) translateX(-4%)}
+.theatre.galop .fond-livre {transform:scale(1.13) translateX(5%)}
+.theatre .premier-plan {transition:translate 2.1s}
+.theatre.panoramique .premier-plan {translate:-10% 0}
+.theatre .premier-plan i {position:absolute;width:6px;aspect-ratio:1;border-radius:50%;background:#fffccc;box-shadow:0 0 7px #fff3a2;animation:pollen 6s ease-in-out infinite alternate;animation-delay:calc(-1.3s * var(--i))}
+.prairie .premier-plan i {background:#ffe1dc;width:11px;height:7px;border-radius:100% 3px;animation:petale 8s linear infinite;animation-delay:calc(-1.4s * var(--i))}
+.rivage .premier-plan i {top:calc(44% + var(--i) * 2.1%)!important;width:7%;height:3px;animation:ecume 3s ease-in-out infinite alternate;animation-delay:calc(-.7s * var(--i))}
+@keyframes pollen {from{translate:0 6cqh;opacity:.2}to{translate:4cqw -8cqh;opacity:.85}}
+@keyframes petale {from{translate:-18cqw -42cqh;rotate:0deg;opacity:0}40%{opacity:1}to{translate:16cqw 46cqh;rotate:380deg;opacity:0}}
+@keyframes ecume {from{opacity:.08;translate:0 0}to{opacity:.82;translate:5cqw 1cqh}}
+.theatre .perso {font-size:calc(min(36cqh,23cqw) * var(--t));transition:none}
+.theatre .perso > span {position:relative;pointer-events:none;filter:drop-shadow(-1px 3px 2px #30214440)}
+.theatre .perso img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none}
+.theatre .perso img ~ img {opacity:0}
+.theatre > .perso > span::before {content:"";position:absolute;inset:94% 7% -4%;background:radial-gradient(ellipse,#37264660,transparent 71%)}
+.theatre .perso:is([data-mot="abeille"],[data-mot="mouche"],[data-mot="étoile"],.tenu)>span::before {display:none}
+.theatre .perso:is([data-mot="lama"],[data-mot="cheval"],[data-mot="éléphant"]) > span {animation:none}
+.theatre .perso:is([data-mot="cheval"],[data-mot="vache"]) {font-size:min(45cqh,34cqw)}
+.theatre .perso:is([data-mot="chat"],[data-mot="tortue"],[data-mot="rame"]) {font-size:min(28cqh,21cqw)}
+.theatre .perso:is([data-mot="orange"],[data-mot="chou"],[data-mot="poire"],[data-mot="mouche"],[data-mot="étoile"],[data-mot="abeille"]) {font-size:max(44px,min(18cqh,14cqw))}
+.theatre .perso[data-mot="voiture"] {font-size:min(34cqh,25cqw)}
+.theatre .perso[data-mot="voile"] {font-size:min(40cqh,28cqw);transition:left .85s,bottom .85s}
+.theatre .perso[data-mot="roi"] {font-size:min(43cqh,26cqw)}
+.theatre .perso[data-mot="mur"] {font-size:min(44cqh,30cqw)}
+.theatre .perso .perso {font-size:.46em}
+.theatre .perso .perso[data-mot="rame"] {font-size:.74em}
+.theatre .perso .perso[data-mot="chat"] {font-size:.48em}
+.theatre .perso .perso[data-mot="poire"],.theatre .perso .perso[data-mot="orange"] {font-size:.32em}
+.theatre .perso .perso[data-mot="chou"] {font-size:.36em}
+.theatre .perso .perso[data-mot="roi"] {font-size:.61em}
+.theatre .perso[data-mot="voile"] > span {animation:port 1.8s ease-out both}
+@keyframes port {from{translate:40cqw -8cqh;opacity:0}to{translate:0 0;opacity:1}}
+.theatre [data-mot="voile"],.theatre > [data-mot="rame"]:not(.tenu) {animation:flotte 3s ease-in-out infinite}
+@keyframes flotte {0%,100%{rotate:-2deg;translate:0 0}50%{rotate:3deg;translate:0 -1.5cqh}}
+.theatre > [data-mot="rame"]:not(.tenu) img {rotate:31deg}
+.theatre .perso[data-mot="mare"] > span {animation:source 1.3s ease-out both}
+@keyframes source {from{clip-path:circle(0% at 50% 70%)}to{clip-path:circle(80% at 50% 70%)}}
+.theatre [data-mot="mare"] > span::after {content:"";position:absolute;left:26%;top:54%;width:43%;height:18%;border-radius:50%;border:2px solid #fff9;animation:ronds 2.7s ease-out infinite}
+@keyframes ronds {from{scale:.1}to{scale:1.5;opacity:0}}
+.theatre .perso[data-mot="ami"] > span {animation:coucou 1s ease-out}
+@keyframes coucou {from{translate:17% 15%;opacity:0}50%{translate:4% -9%}}
+.theatre .perso[data-mot="mur"].ecarte {transition:translate 1.1s,opacity 1s;translate:9cqw 4cqh;opacity:1}
+.theatre .perso[data-mot="abeille"] > span,.theatre .perso[data-mot="mouche"] > span {animation:butiner 2.2s ease-in-out infinite}
+@keyframes butiner {0%,100%{translate:-7% 0;rotate:-6deg}50%{translate:8% -10%;rotate:3deg}}
+.aile-papier {position:absolute;width:55%;height:42%;top:10%;left:18%;background:#e2fcffed;border:2px solid white;border-radius:80% 80% 10%;transform-origin:90% 90%;animation:battement .135s alternate infinite}
+.aile-papier.bis {left:4%;animation-delay:-.1s}
+@keyframes battement {from{transform:rotate(-25deg)}to{transform:rotate(35deg) translateY(-18%)}}
+.theatre [data-mot="iris"].fleurit img,.theatre .joue > span img:first-child {animation:salut .55s}
+.theatre [data-mot="voiture"].joue > span img {animation:klaxon .18s ease-in-out 4}
+@keyframes klaxon {50%{translate:0 -6%;rotate:-4deg}}
+.theatre .perso[data-mot="étoile"]:not(.allume) img {filter:grayscale(.8) brightness(.88)}
+.theatre .allume img {filter:drop-shadow(0 0 10px #ffe46d);animation:etoile-vive .85s ease}
+@keyframes etoile-vive {50%{rotate:22deg;scale:1.25}}
+.theatre.nuit .fond-livre {filter:brightness(.5) hue-rotate(210deg)}
+.theatre.nuit::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#15164f9c,transparent 60%);z-index:0}
+.theatre.nuit .perso {z-index:1}
+.theatre .perso.tenu {z-index:6}
+.theatre .perso.prenable:not(.tenu) {transition:left .4s,bottom .4s}
+.theatre .perso.a-ecouter {cursor:pointer}
+.theatre .perso.a-ecouter > span {filter:drop-shadow(0 0 5px #fff)}
+.theatre .defi {z-index:3}
+.defi button {position:absolute;width:clamp(46px,12cqh,78px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:auto;background:none;padding:0;touch-action:none}
+.defi-iris i {display:block;width:70%;height:70%;margin:auto;border-radius:70% 8% 70% 70%;rotate:-45deg;background:radial-gradient(circle at 30% 30%,white 9%,#83e3ff 12%,#189bd6 80%);box-shadow:0 2px 6px #18447878;border:2px solid #edffff;animation:flotte 2s infinite}
+.defi-mur button {color:#fff7ce;font-size:clamp(38px,10cqh,74px);text-shadow:0 0 8px #f7b300,0 0 22px #ffe569;animation:halo-neige .7s ease-in-out infinite alternate}
+.theatre .defi-voile {touch-action:none;pointer-events:auto}
+.defi-voile i {display:block;width:63%;height:63%;margin:auto;border-radius:50%;background:conic-gradient(#f3583a 25%,#fff 0 50%,#f3583a 0 75%,white 0);box-shadow:0 3px 4px #23356788;opacity:.72}
+.defi-voile .ici i {box-shadow:0 0 0 4px #ffdb55,0 0 22px #fde476;opacity:1;animation:pulse-bouee .8s infinite alternate}
+@keyframes pulse-bouee {to{scale:1.25}}
+.defi-voile .passee {opacity:0;transition:opacity .45s}
+.conte:has(.lecture:not(.cachee)) .theatre :is(.premier-plan i,.perso,.perso > span,.aile-papier) {animation-play-state:paused}
+.conte:has(.theatre) .lecture.cachee {visibility:hidden;min-height:0;height:0;padding:0;overflow:hidden}
+@container(max-aspect-ratio:1/1){
+  .theatre .fond-livre {background-image:var(--vertical)!important;background-size:cover;background-position:center 55%}
+}
+@media(max-width:600px){
+  .conte:has(.theatre) .lecture {max-width:100%;min-height:84px;gap:6px;padding:6px 8px;flex-wrap:wrap}
+  .conte:has(.theatre) .lecture .a-trou {font-size:min(10vw,6vh)}
+}
+@media(max-height:460px){
+  .conte:has(.theatre) .lecture.cachee {display:none}
+  .partie:has(.theatre) {gap:4px}
+  .partie:has(.theatre) .pied {min-height:65px}
+  .partie:has(.theatre) .guide {height:64px;width:54px}
+  .partie:has(.theatre) .sortie {width:44px;height:44px;padding:8px}
+}
+.calme .theatre *,.calme .theatre *::after,.calme .theatre *::before {animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.theatre *{transition:none!important}}
+
+.theatre .defi-mur button {background:linear-gradient(#dd8051,#ae4725);border:3px solid #ffc189;box-shadow:0 5px #7f321f,0 6px 12px #37141d66;border-radius:20%;font-size:clamp(25px,6cqh,42px);width:clamp(42px,10cqh,68px);line-height:1}
+.theatre .defi-iris i {box-shadow:0 1px 5px #143869ad,0 0 16px #fdf797}
+.theatre .perso[data-mot="étoile"] {font-size:max(40px,min(14cqh,12cqw))}
+.theatre .perso[data-mot="voile"] .perso[data-mot="poire"] {opacity:0;pointer-events:none}
+.theatre .perso[data-mot="voile"] .perso[data-mot="roi"] {translate:4% -13%}
+.theatre .perso[data-mot="vache"] .perso[data-mot="chat"] {translate:0 -14%}
+.theatre .perso[data-mot="mare"] {font-size:min(40cqh,31cqw)}
+.theatre .perso[data-mot="ami"] {font-size:min(46cqh,30cqw)}
+.theatre .perso[data-mot="ami"] [data-mot="rame"] {translate:-15% -22%}
+.theatre .perso[data-mot="chou"] {font-size:max(41px,min(17cqh,12cqw))}
+.theatre .perso .perso[data-mot="chou"] {font-size:.34em;translate:-17% -35%}
+.theatre .perso[data-mot="chat"].a-ecouter {z-index:5}
+.theatre .perso[data-mot="iris"].fleurit img {animation:floraison .65s ease-out}
+@keyframes floraison {50%{translate:0 -10%;filter:drop-shadow(0 0 14px #ffe266)}}
+.theatre .perso[data-mot="abeille"].tenu > span {animation:none}
+.theatre .perso.a-ecouter.aide::before {display:block}
