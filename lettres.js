@@ -41,11 +41,13 @@ const TRACES = {
 const JEUX_LETTRES = {
   // Plusieurs petits jeux à la file.
   async suite(j, { parts }) {
+    let verifie;
     for (const [k, [jeu, reste]] of parts.entries()) {
       j.points(k, parts.length); j.actions.innerHTML = '';
-      await JEUX[jeu]({ ...j, points: () => {} }, reste);
+      verifie = await JEUX[jeu]({ ...j, points: () => {} }, reste);
     }
     j.points(parts.length, parts.length);
+    return verifie;
   },
 
   // La lettre se présente : « i… comme… iris », avec de vrais silences. Le jeu suivant redit le son : ne pas le répéter à la fin.
@@ -162,6 +164,34 @@ const JEUX_LETTRES = {
       j.points(n + 1, series.length);
       await j.pause(500);
     }
+  },
+
+  // Les tout petits mots, reconnus d'un coup d'œil : un, une, le, la.
+  async outils(j, { mots }) {
+    j.plateau.innerHTML = `<div class="outils">${mots.map(m => `<button>${m}</button>`).join('')}</div>`;
+    const restent = new Set(mots), b = [...j.plateau.querySelectorAll('button')];
+    j.consigne('petitsMots').catch(() => {});
+    await j.attendre(new Promise(res => b.forEach((el, i) => {
+      el.onclick = async () => { animer(el, 'nomme', 900); el.classList.add('bon'); restent.delete(mots[i]); await dire(mots[i], .7); if (!restent.size) res(); };
+    })));
+    carillon(); await j.pause(500);
+  },
+
+  // Construire un grand mot : p + i, r + a, t + e, puis les trois morceaux s'accrochent. Le jeu ne dit pas le mot : c'est à elle de le lire.
+  async construire(j, { mot }) {
+    const syl = MOTS[mot].syl;
+    await JEUX.fusion(j, { simple: true, paires: syl.filter(s => s.length === 2).map(s => [...s.map(lisible), sylTexte(s)]) });
+    j.plateau.innerHTML = `<div class="blocs">${syl.map(s => `<button>${sylTexte(s)}</button>`).join('')}</div>`;
+    const b = [...j.plateau.querySelectorAll('.blocs button')];
+    j.consigne('morceaux').catch(() => {});
+    for (const [i, el] of b.entries()) {
+      el.classList.add('appelle');
+      await j.attendre(new Promise(res => b.forEach((x, k) => { x.onclick = () => (k === i ? res() : k > i && animer(x, 'non', 400)); })));
+      el.classList.remove('appelle'); el.classList.add('pose'); carillon([660 + i * 110]);
+      await j.dire(sylTexte(syl[i]), .7);
+    }
+    j.plateau.querySelector('.blocs').classList.add('accroches'); carillon(); etincelles();
+    await j.consigne('grandMot'); await j.pause(300);
   },
 
   // La lettre qu'on n'entend pas : elle devient grise, comme toutes les lettres muettes du jeu.

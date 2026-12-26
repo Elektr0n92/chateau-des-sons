@@ -487,7 +487,7 @@ h1, h2, p { margin: 0; }
 .fleche-c[hidden] { display: none; }
 .accueil .haut button.rond { padding: 9px; } .accueil .haut #malle { padding: 6px 4px 0; }
 .vers-ciel.appel { animation: palpite-l 1.200s ease-in-out infinite; }
-@media (orientation: portrait) { .etoiles { bottom: 40%; } .livre-ciel { top: 65%; left: 89%; width: 62px; height: 62px; } .page-ciel .fleche-c { top: 50%; } }
+@media (orientation: portrait) { .etoiles { bottom: 40%; } .livre-ciel { top: 65%; left: 89%; width: 62px; height: 62px; } .ciel .fleche-c { top: 42%; } }
 @media (max-height: 460px) { .etoiles { --e: 19vh; width: 100vh; bottom: 30%; } .jardin-ciel { height: 32%; } .livre-ciel { width: 56px; height: 56px; } }
 @media (max-width: 480px) { .accueil .haut { gap: 7px; } .accueil .haut h1 { font-size: 1.05rem; padding: 4px 10px; } .accueil .rond { width: 48px; height: 48px; } }
 .a-trou { margin: 0; font-weight: 700; font-size: min(16vw, 10vh, 5rem); line-height: 1.1; white-space: nowrap; }
@@ -503,3 +503,19 @@ h1, h2, p { margin: 0; }
 .choix-muette { display: flex; justify-content: center; gap: min(2.500vw, 16px); }
 .choix-muette button { min-width: min(13vw, 90px); min-height: min(20vh, 110px); padding: 0 .12em .06em; border-radius: 22px; background: var(--neige); box-shadow: 0 5px 0 var(--ombre); font-weight: 700; font-size: min(12vw, 13vh, 5rem); line-height: 1; color: var(--encre); }
 .choix-muette .muette-la { color: #b5afc9; background: var(--lumiere); }
+
+/* Les syllabes et les mots du ciel */
+.medaille { position: absolute; right: -8%; bottom: -8%; width: 46%; height: 46%; border-radius: 50%; background: var(--neige); box-shadow: 0 2px 0 var(--ombre); display: grid; place-items: center; font-style: normal; font-size: calc(var(--e) * .27); line-height: 1; color: #e0a21f; pointer-events: none; }
+.medaille svg { width: 80%; height: 80%; }
+.medaille.nait { animation: pop .5s ease-out; }
+/* La tuile des mots se pose dans l'herbe, sous les voyelles invitées. */
+.mots-ciel { top: 75%; } @media (max-height: 460px) and (orientation: landscape) { .mots-ciel { left: 93%; top: 66%; } }
+.outils, .blocs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3vmin; }
+.outils button { min-width: 30vmin; padding: 0 .4em; border-radius: .3em; background: var(--neige); box-shadow: 0 6px 0 var(--ombre); font-size: min(17vw, 20vh, 7rem); line-height: 1.5; }
+.outils button.bon, .blocs button.pose { background: var(--lumiere); }
+.blocs { flex-wrap: nowrap; transition: gap .5s; }
+.blocs button { padding: 0 .22em; border-radius: .22em; background: var(--neige); box-shadow: 0 6px 0 var(--ombre); font-weight: 700; font-size: min(15vw, 26vh, 9rem); line-height: 1.4; }
+.blocs button.appelle { outline: 5px solid var(--action); outline-offset: 3px; }
+.blocs button.non { animation: non .4s; }
+.blocs.accroches { gap: 0; } .blocs.accroches button { border-radius: 0; box-shadow: none; }
+.blocs.accroches button:first-child { border-radius: .22em 0 0 .22em; } .blocs.accroches button:last-child { border-radius: 0 .22em .22em 0; }

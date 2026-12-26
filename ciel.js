@@ -82,12 +82,48 @@ const CIEL = [
     jardin: { hibou: [22, 46, 20], kiwi: [34, 6, 13], taxi: [56, 35, 27] } },
 ];
 CIEL.forEach(c => { c.etapes = Object.fromEntries(c.lettres.map(l => [l, etapesDe(l)])); });
+
+// La suite, toujours avec ce qui est déjà su : p + a, « pa » ; « papi » ; « le papa » ; puis pi, ra, te : « pirate ».
+// Pour chaque consonne réveillée : deux mots, dont souvent un inventé, qu'on ne peut pas deviner. Tous ont été mesurés avec le moteur d'écoute.
+const LUS = {
+  l: ['lola', 'lalo'], m: ['lama', 'mola'], r: ['rami', 'ralo'], s: ['sali', 'solo'], f: ['safari', 'falo'], v: ['vali', 'vola'], n: ['nalo', 'nola'], p: ['papi', 'papo'],
+  d: ['domino', 'dola'], t: ['moto', 'tilo'], c: ['cacao', 'canapé'], b: ['robot', 'bati'], j: ['jopa'], z: ['zalo'], g: ['légo', 'gola'], k: ['kimono', 'kalo'],
+};
+const sonne = l => (l === 'k' ? 'aio' : l === 'c' || l === 'g' ? 'aou' : 'aioué'); // ce, ci, ge, gi se lisent autrement : plus tard
+const syllabesDe = l => {
+  const s = [...sonne(l)].map(v => l + v), n = s.length, mots = LUS[l];
+  return etape('s-' + l, 'Les syllabes', l + 'a', 'suite', { ciel: true, parts: [
+    ['fusion', { simple: true, paires: s.map(x => [x[0], x[1], x]) }],
+    ['oreille', { series: s.slice(0, 3).map((x, i) => [x, s[(i + 1) % n], s[(i + 2) % n]]) }],
+    ['karaoke', { mots: mots.map(m => [m, 'bloc', MOTS[m].invente ? { seul: 'motInvente' } : {}]) }]] });
+};
+// Quand toute une constellation est réveillée : [petit mot, mot], puis les grands mots à construire.
+const GROUPES = {
+  1: [[['le', 'lama'], ['un', 'ami'], ['une', 'rame']], ['salami']],
+  2: [[['le', 'papa'], ['la', 'pile'], ['un', 'domino']], ['domino', 'safari']],
+  3: [[['le', 'robot'], ['la', 'tomate'], ['une', 'cabane']], ['pirate', 'tomate']],
+  4: [[], ['kimono', 'rigolo']],
+};
+const motsDe = i => {
+  const [groupes, grands] = GROUPES[i] || [[], []];
+  return [
+    ...(groupes.length ? [etape('g-' + i, 'Les petits mots', 'le', 'suite', { ciel: true, parts: [...(i === 1 ? [['outils', { mots: ['un', 'une', 'le', 'la'] }]] : []),
+      ['oreille', { series: [['un', 'une', 'le'], ['la', 'le', 'une'], ['une', 'un', 'la'], ['le', 'la', 'un']].slice(i === 1 ? 0 : 2) }],
+      ['karaoke', { mots: groupes.map(([art, m]) => [m, 'couleur', { art }]) }]] })] : []),
+    ...(grands.length ? [etape('h-' + i, 'Les grands mots', '★', 'suite', { ciel: true, parts: grands.flatMap(m => [['construire', { mot: m }], ['karaoke', { mots: [[m, 'bloc', { seul: 'lireMot' }]] }]]) })] : []),
+  ];
+};
+CIEL.forEach((c, i) => { c.syllabes = Object.fromEntries(c.lettres.filter(l => LUS[l]).map(l => [l, syllabesDe(l)])); c.mots = motsDe(i); });
+const lue = l => { const e = CIEL.find(c => c.lettres.includes(l)).syllabes[l]; return !!e && !!etat.faits[e.id]; };
+const syllabesLues = c => Object.keys(c.syllabes).every(lue), motsLus = c => c.mots.every(e => etat.faits[e.id]);
+const acheve = c => brille(c) && syllabesLues(c) && motsLus(c);
 const eveil = l => { const c = CIEL.find(c => c.lettres.includes(l)); return c.etapes[l].filter(e => etat.faits[e.id]).length; };
 const INVITEES = 'aeioué'; // les voyelles viennent chanter avec les consonnes : m + a, « ma »
 const brille = c => c.lettres.every(l => eveil(l) === 3);
 const cielOuvert = i => i === 0 || !!etat.toutOuvert || TOUTES.some(e => etat.faits[e.id]) || brille(CIEL[i - 1]);
 
 const ETOILE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.600 12 13 1.600-9.600 9 2.500 13L24 34l-11.500 6.600 2.500-13-9.600-9 13-1.600Z" fill="#ffd35c" stroke="#e0a21f" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="23" r="1.800" fill="#2b2150"/><circle cx="28" cy="23" r="1.800" fill="#2b2150"/><path d="M20 28q4 3.500 8 0" fill="none" stroke="#2b2150" stroke-width="1.800" stroke-linecap="round"/></svg>';
+const BLOCS = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="24" width="20" height="20" rx="4" fill="#ffd35c"/><rect x="25" y="24" width="20" height="20" rx="4" fill="#9fd8f0"/><rect x="14" y="3" width="20" height="20" rx="4" fill="#ffb3c7"/><g font-family="Andika, sans-serif" font-weight="700" font-size="14" text-anchor="middle" fill="#2b2150"><text x="13" y="39">pi</text><text x="35" y="39">ra</text><text x="24" y="18">te</text></g></svg>';
 const CHATEAU = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 24h9v18H8zM31 24h9v18h-9z" fill="#a798d8"/><path d="M17 17h14v25H17z" fill="#bbaee4"/><path d="m6 25 6.500-11L19 25ZM29 25l6.500-11L42 25ZM15 18 24 4l9 14Z" fill="#c8195f"/><path d="M20 42v-8a4 4 0 0 1 8 0v8Z" fill="#ffd35c"/></svg>';
 
 // Une lettre-étoile. n : 0 elle dort, 1 elle ouvre les yeux, 2 elle sourit, 3 elle est réveillée.
@@ -109,50 +145,59 @@ function poserAmiCiel(jardin, l, [x, y, t], ne) {
 
 // La prochaine lettre à réveiller : [constellation, lettre, jeu].
 function prochaineLettre() {
-  for (const [i, c] of CIEL.entries()) if (cielOuvert(i)) for (const l of c.lettres) { const e = c.etapes[l].find(e => !etat.faits[e.id]); if (e) return [i, l, e]; }
+  for (const [i, c] of CIEL.entries()) if (cielOuvert(i)) {
+    for (const l of c.lettres) { const e = [...c.etapes[l], ...(c.syllabes[l] ? [c.syllabes[l]] : [])].find(e => !etat.faits[e.id]); if (e) return [i, l, e]; }
+    const m = c.mots.find(e => !etat.faits[e.id]); if (m) return [i, null, m];
+  }
   return null;
 }
-const jouerLettre = l => { const t = CIEL.find(c => c.lettres.includes(l)).etapes[l]; taire(); jouer(t.find(e => !etat.faits[e.id]) || moinsJouee(t)); };
+const jouerLettre = l => { const c = CIEL.find(c => c.lettres.includes(l)), t = [...c.etapes[l], ...(c.syllabes[l] ? [c.syllabes[l]] : [])]; taire(); jouer(t.find(e => !etat.faits[e.id]) || moinsJouee(t)); };
 
 function ciel(vers) {
   const moi = ++partie; noter('ciel'); taire(); fermerMicro(); Ecoute.arret?.();
   const premiere = !etat.cielVu; etat.lieu = 'ciel'; etat.cielVu = true;
   const ne = etat.eveil; etat.eveil = null; garder();
-  const neL = ne?.startsWith('l-') ? ne.split('-')[1] : null, suite = prochaineLettre();
+  const neL = ne?.startsWith('l-') ? ne.split('-')[1] : null, neS = ne?.startsWith('s-') ? ne[2] : null, neM = /^[gh]-/.test(ne || '') ? +ne[2] : null, suite = prochaineLettre();
   const avant = l => eveil(l) - (l === neL ? 1 : 0); // ce qu'on voyait avant ce jeu
-  const ici = neL ? CIEL.findIndex(c => c.lettres.includes(neL)) : vers ?? (ne ? 0 : suite ? suite[0] : 0);
+  const nait = neL || neS || neM !== null; // une récompense va se jouer
+  const ici = neM ?? (neL || neS ? CIEL.findIndex(c => c.lettres.includes(neL || neS)) : null) ?? vers ?? (ne ? 0 : suite ? suite[0] : 0);
   const fini = c => c.lettres.every(l => avant(l) === 3);
   app.innerHTML = `<div class="accueil ciel"><div class="monde voute">${CIEL.map((c, i) => `<section class="page-ciel ${fini(c) ? 'dessinee' : ''}" data-c="${i}" aria-label="${c.nom}" style="--n1:${c.nuit[0]};--n2:${c.nuit[1]};--n3:${c.nuit[2]}">
       <i class="poussiere" aria-hidden="true"></i><div class="etoiles"><svg class="figure" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${c.dessin}" pathLength="1"/></svg>
-      ${c.lettres.map(l => `<button class="lettre-ciel e${avant(l)} ${VOYELLES.includes(l) ? 'voyelle' : 'consonne'} ${cielOuvert(i) ? '' : 'loin'} ${!neL && suite?.[1] === l ? 'ici' : ''}" data-l="${l}" style="left:${c.places[l][0]}%;top:${c.places[l][1]}%" aria-label="La lettre ${l}">${etoileLettre(l, avant(l))}</button>`).join('')}${i && brille(CIEL[0]) && c.lettres.some(l => avant(l) === 3) ? [...INVITEES].map((l, k) => `<button class="lettre-ciel voyelle e3 invitee" data-l="${l}" style="--k:${k};--r:${k % 3};--c:${k < 3 ? 0 : 1}" aria-label="La lettre ${l}">${etoileLettre(l, 3)}</button>`).join('') : ''}</div>
-      <div class="jardin-ciel"></div>${c.conte && fini(c) ? `<button class="noeud livre livre-ciel ${etat.faits[c.conte.id] ? 'fait' : 'ici'}" aria-label="L'histoire">${LIVRE}</button>` : ''}</section>`).join('')}</div>
+      ${c.lettres.map(l => `<button class="lettre-ciel e${avant(l)} ${VOYELLES.includes(l) ? 'voyelle' : 'consonne'} ${cielOuvert(i) ? '' : 'loin'} ${!nait && suite?.[1] === l ? 'ici' : ''}" data-l="${l}" style="left:${c.places[l][0]}%;top:${c.places[l][1]}%" aria-label="La lettre ${l}">${etoileLettre(l, avant(l))}${lue(l) && l !== neS ? medaille(l) : ''}</button>`).join('')}${i && brille(CIEL[0]) && c.lettres.some(l => avant(l) === 3) ? [...INVITEES].map((l, k) => `<button class="lettre-ciel voyelle e3 invitee" data-l="${l}" style="--k:${k};--r:${k % 3};--c:${k < 3 ? 0 : 1}" aria-label="La lettre ${l}">${etoileLettre(l, 3)}</button>`).join('') : ''}</div>
+      <div class="jardin-ciel"></div>${c.conte && fini(c) ? `<button class="noeud livre livre-ciel ${etat.faits[c.conte.id] ? 'fait' : 'ici'}" aria-label="L'histoire">${LIVRE}</button>` : ''}${c.mots.length && brille(c) && syllabesLues(c) && !neL && !neS ? `<button class="noeud livre livre-ciel mots-ciel ${motsLus(c) ? 'fait' : 'ici'}" aria-label="Les mots">${BLOCS}</button>` : ''}</section>`).join('')}</div>
     <div class="haut"><h1>Le ciel des lettres</h1><button class="rond" id="royaumes" aria-label="Les royaumes">${CHATEAU}</button><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
     <button class="rond fleche-c gauche" aria-label="Constellation précédente">${SUITE}</button><button class="rond fleche-c droite" aria-label="Constellation suivante">${SUITE}</button>
-    ${neL ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
+    ${nait ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
   const $ = s => app.querySelector(s), voute = $('.voute'), pages = [...app.querySelectorAll('.page-ciel')], vivant = () => moi === partie;
   pages.forEach((p, i) => { const c = CIEL[i], j = p.querySelector('.jardin-ciel'); c.lettres.forEach(l => { if (avant(l) === 3) poserAmiCiel(j, l, c.jardin[LETTRE[l].ami]); }); });
   // Comme dans les royaumes, seule la page à l'écran est dessinée.
   const oeil = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('vue', x.isIntersecting)), { root: voute, rootMargin: '0px -2px' });
   pages.forEach(p => oeil.observe(p)); pages[ici].classList.add('vue');
   const page = () => Math.round(voute.scrollLeft / voute.clientWidth), aller = (i, doux = true) => voute.scrollTo({ left: i * voute.clientWidth, behavior: doux ? 'smooth' : 'instant' });
-  const bornes = () => { $('.fleche-c.gauche').hidden = page() <= 0; $('.fleche-c.droite').hidden = page() >= CIEL.length - 1; };
+  const bornes = () => { if (!vivant() || !$('.fleche-c')) return; $('.fleche-c.gauche').hidden = page() <= 0; $('.fleche-c.droite').hidden = page() >= CIEL.length - 1; };
   aller(ici, false); voute.onscroll = bornes; bornes();
   let large = voute.clientWidth, vue = ici; voute.addEventListener('scrollend', () => { vue = page(); });
   new ResizeObserver(() => { if (vivant() && large !== voute.clientWidth) { large = voute.clientWidth; aller(vue, false); } }).observe(voute);
   $('.fleche-c.gauche').onclick = () => aller(page() - 1); $('.fleche-c.droite').onclick = () => aller(page() + 1);
   $('#parents').onclick = garde; $('#malle').onclick = malle;
   $('#royaumes').onclick = () => { etat.lieu = 'royaumes'; garder(); accueil(); };
-  app.querySelectorAll('.livre-ciel').forEach(b => b.onclick = () => { taire(); jouer(CIEL[+b.closest('.page-ciel').dataset.c].conte); });
+  app.querySelectorAll('.livre-ciel').forEach(b => b.onclick = () => {
+    const c = CIEL[+b.closest('.page-ciel').dataset.c]; taire();
+    jouer(b.classList.contains('mots-ciel') ? c.mots.find(e => !etat.faits[e.id]) || moinsJouee(c.mots) : c.conte);
+  });
   if ($('#jouer')) $('#jouer').onclick = () => {
     const c = CIEL.find(c => c.conte && brille(c) && !etat.faits[c.conte.id]);
     if (c) { taire(); return jouer(c.conte); }
     // Assez de lettres pour lire : la vallée d'abord, puis la suite du ciel.
-    const v = !etat.faits['m-conte'] && ouvert(0) && brille(CIEL[1]);
+    const v = !etat.faits['m-conte'] && ouvert(0) && acheve(CIEL[1]);
     if (v || !suite) { etat.lieu = 'royaumes'; if (v) etat.lecon = 0; garder(); return accueil(); }
-    jouerLettre(suite[1]);
+    taire(); jouer(suite[2]);
   };
   app.querySelectorAll('.lettre-ciel').forEach(b => brancherLettre(b, moi));
   if (neL) naitreLettre(moi, neL, pages[ici], avant(neL) + 1);
+  else if (neS) naitreMot(moi, neS, pages[ici]);
+  else if (neM !== null) finirMots(moi, ici);
   else if (premiere && navigator.userActivation?.hasBeenActive) dire(PHRASES.ciel, .95);
 }
 
@@ -216,11 +261,33 @@ async function naitreLettre(moi, l, page, n) {
       page.classList.add('dessinee', 'se-dessine'); etincelles(40, 'confetti');
       await dire(PHRASES.constellation, .95); if (!vivant()) return;
       carillon([523, 659, 784, 1047]); await dire(c.figure, .95); await pause(500); if (!vivant()) return;
-      const r = i === 1 ? 0 : i === 3 ? 1 : -1; // les lettres suffisent pour la vallée, puis pour « ou »
-      if (r >= 0 && ouvert(r) && !LECONS[r].etapes.some(reussie)) { await dire(PHRASES.versRoyaume, .95); if (!vivant()) return; etat.lieu = 'royaumes'; etat.lecon = r; garder(); return accueil(); }
       await dire(c.conte && !etat.faits[c.conte.id] ? PHRASES.histoireCiel : i ? PHRASES.duoCouleurs : PHRASES.duo, .95);
     } else if (LETTRES.filter(x => eveil(x) === 3).length === 2) await dire(PHRASES.duo, .95); // elle a de quoi essayer
     else if (i === 1 && c.lettres.filter(x => eveil(x) === 3).length === 1 && brille(CIEL[0])) { ciel(i); return dire(PHRASES.duoCouleurs, .95); } // les voyelles viennent d'arriver
   }
-  await pause(300); if (vivant()) ciel(i); // on reste devant ce qui vient de se réveiller
+  await pause(300); if (vivant() && !await versRoyaume(moi, i)) ciel(i); // on reste devant ce qui vient de se réveiller
+}
+
+// Les lettres et les mots de cette constellation suffisent pour la vallée, puis pour « ou ».
+async function versRoyaume(moi, i) {
+  const r = i === 1 ? 0 : i === 3 ? 1 : -1;
+  if (r < 0 || !acheve(CIEL[i]) || !ouvert(r) || LECONS[r].etapes.some(reussie)) return false;
+  await dire(PHRASES.versRoyaume, .95); if (moi !== partie) return true;
+  etat.lieu = 'royaumes'; etat.lecon = r; garder(); accueil(); return true;
+}
+// Les syllabes sont lues : le mot vient se poser sur sa lettre.
+const motDe = l => LUS[l].find(imageDe), medaille = l => (motDe(l) ? `<i class="medaille" aria-hidden="true">${imageDe(motDe(l))}</i>` : '<i class="medaille" aria-hidden="true">★</i>');
+async function naitreMot(moi, l, page) {
+  const vivant = () => moi === partie, i = +page.dataset.c, b = page.querySelector(`[data-l="${l}"]:not(.invitee)`);
+  await pause(500); if (!vivant()) return;
+  b.insertAdjacentHTML('beforeend', medaille(l)); b.lastElementChild.classList.add('nait'); animer(b, 'chante', 800); carillon([659, 784, 1047]); etincelles(22);
+  await pause(500); if (!vivant()) return;
+  if (motDe(l)) await dire(motDe(l), .75);
+  if (vivant() && syllabesLues(CIEL[i]) && brille(CIEL[i]) && CIEL[i].mots.length && !motsLus(CIEL[i])) await dire(PHRASES.nouveauJeu, .95);
+  await pause(300); if (vivant() && !await versRoyaume(moi, i)) ciel(i);
+}
+async function finirMots(moi, i) {
+  await pause(400); if (moi !== partie) return;
+  carillon([523, 659, 784, 1047]); etincelles(40, 'confetti');
+  await pause(1500); if (moi === partie && !await versRoyaume(moi, i)) ciel(i);
 }

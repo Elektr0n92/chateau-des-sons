@@ -15,6 +15,8 @@ const PIEGES = {
   douche: 'dèche doute douze mouche bouche louche', roi: 'rat rue riz rot raie roue rond loi', moi: 'ma mais mot mou me mis mue loi',
   toi: 'ta tu tes tôt tout te taille', poire: 'pire porc pour père peur par pur boire poil foire voir',
   étoile: 'toile étale hôtel utile étole', voiture: 'toiture voilure voir vautour', voile: 'ville vol val voir poil toile vole',
+  // Mots du ciel : ceux de plusieurs syllabes, mieux reconnus d'un seul tenant (ENTIERS), et leurs pièges.
+  robot: 'rabot', rigolo: 'régal', cacao: 'coco', tomate: 'timide', cabane: 'cabine cabanon', pile: 'pale poil pull',
 };
 // Mots inventés en déchiffrant : une syllabe change. [syllabes justes, remplaçantes de chaque syllabe],
 // écrites avec des mots que le moteur connaît.
@@ -44,16 +46,38 @@ const INVENTES = {
 const COMMUNS = 'lama salami rame moto ami mou loulou bijou doudou coucou caribou chou chat vache mouche cheval bouche douche roi moi toi poire étoile voiture voile mouton boulot cochon cloche noisette la ma lou lot lu mu joue jus chie cou cas voix poids tu riz bi beau che va mot eau eu oh u o i a jo ju jeu ri ro hache patate maman papa';
 
 // Pièges en plusieurs morceaux, mesurés un par un.
-const COUPES = { voiture: ['voix tu re', 'voix ti re', 'va tu re'], salami: ['sol ami', 'sol la mis', 'sa mali', 'sa ma lit', 'cil ami'] };
+const COUPES = {
+  // « pirate », dit d'un trait, s'entend « pis rate » ; et « pirote », « pis rote ».
+  pirate: ['pis rate', 'pas rate', 'pis rote', 'pas rote', 'pis rite', 'pu rate', 'pé rate'],
+  voiture: ['voix tu re', 'voix ti re', 'va tu re'], salami: ['sol ami', 'sol la mis', 'sa mali', 'sa ma lit', 'cil ami'] };
+
+// Les mots du ciel des lettres ne sont faits que de syllabes simples : leurs pièges se fabriquent tout seuls.
+// Chaque syllabe s'écrit avec un mot que le moteur connaît ; on propose à sa place les autres voyelles, et les consonnes voisines.
+const SIMPLES = {
+  l: 'la lit lot lu les', m: 'ma mis mot mue mes', r: 'rat riz rot rue ré', s: 'sa si seau su ses', f: 'fa fit faut fut fée', v: 'va vie vos vu vé', n: 'na ni nos nu nez',
+  p: 'pas pis peau pu pé', d: 'da dit dos du des', t: 'ta ti tôt tu tes', c: 'cas qui co cul quai', b: 'bas bi beau bu bé', j: 'jas gi jo jus je', z: 'za zi zoo zut zé', g: 'gars gui go gus gué',
+};
+// Celles qu'un enfant confond en lisant (b, d, p). Sans « t » à la place de « p » : l'oreille du moteur les confond déjà trop.
+const VOISINES = { l: 'r', r: 'l', m: 'l', n: 'r', f: 'vzk', v: 'f', s: 'z', p: 'bd', b: 'dp', d: 'bp', t: 'dl', c: 'gls', j: 'l', z: 'jsf', g: 'j' };
+// Un long mot dit d'un trait est mieux reconnu s'il est aussi proposé en entier ; un mot court, seulement en syllabes : « bébé » et « bé bé » se partageraient la confiance.
+const ENTIERS = 'safari domino robot rigolo kimono cacao tomate cabane pile'.split(' ');
+// Des mots bien différents, pour y ranger ce qui n'a rien à voir.
+const AILLEURS = 'moto bijou loulou caribou vache bouche étoile voiture mouton cochon maman chaud oui';
+function fabriquer(mot) {
+  const son = (c, v) => (v === 'e' ? c + 'e' : SIMPLES[c]?.split(' ')['aioué'.indexOf(v)]); // « pi… ra… te »
+  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_' || g === '_e').join('').replace('_', '').replace('k', 'c').replace('à', 'a'));
+  return [syl.map(s => (s.length > 1 ? son(s[0], s[1]) : { o: 'eau', a: 'a' }[s])), syl.map(s => (s[1] === 'e' ? [son(s[0], 'a')] : s.length > 1
+    ? [...[...'aioué'].filter(v => v !== s[1]).map(v => son(s[0], v)), ...[...VOISINES[s[0]]].map(c => son(c, s[1]))] : ['a', 'eau', 'eu', 'ou'].filter(x => x !== (s === 'o' ? 'eau' : 'a'))).join(' '))];
+}
 
 // art : petit mot lu devant (« des étoiles »). Les pièges le reçoivent aussi, sinon il ferait pencher vers le bon mot.
 function grammaire(mot, art = '') {
-  const [justes, autres] = INVENTES[mot] || [[], []];
+  const simple = !INVENTES[mot], [justes, autres] = INVENTES[mot] || (PIEGES[mot] && !MOTS[mot].hors && !ENTIERS.includes(mot) ? [[], []] : fabriquer(mot));
   // « loup loup » se prononce comme « loulou » : proposer les deux partage la confiance du moteur.
   const entier = mot === 'loulou' ? justes : [justes.join(' ')];
   const suites = autres.flatMap((l, i) => l.split(' ').map(x => justes.map((s, k) => (k === i ? x : s)).join(' ')));
-  const proches = [mot, ...PIEGES[mot].split(' '), ...entier, ...(COUPES[mot] || []), ...suites].filter(Boolean);
-  return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...COMMUNS.split(' ')])].concat('[unk]');
+  const proches = [...(simple && justes.length && !ENTIERS.includes(mot) ? [] : [mot]), ...(PIEGES[mot] || '').split(' '), ...entier, ...(COUPES[mot] || []), ...suites].filter(x => x && !(x === 'lame' && art === 'le')); // « le lama » s'entendait « le lame », qui ne se dit pas
+  return [...new Set([...proches, ...(art ? [art, ...proches.map(x => art + ' ' + x)] : []), ...(simple && justes.length ? AILLEURS : COMMUNS).split(' ')])].concat('[unk]');
 }
 
 // « lou » étiré est parfois écrit « loulou » : s'il est bref, on attend un instant que rien ne vienne le contredire (« lou… la »).

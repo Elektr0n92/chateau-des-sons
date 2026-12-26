@@ -1,6 +1,6 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=18'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-18';
+importScripts('sons.js?v=19'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-19';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'ecoute.js', 'royaume.js', 'lettres.js', 'ciel.js', 'app.js', 'manifest.webmanifest',
   'polices/andika-latin-400-normal.woff2', 'polices/andika-latin-700-normal.woff2',

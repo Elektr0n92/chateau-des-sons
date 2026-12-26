@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 18; // le même numéro que dans sw.js
+const VERSION = 19; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -180,7 +180,7 @@ const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
 // Suit les syllabes dans ce qui a été entendu, même dites lentement, une par une, ou reprises (« lou… lou », « mo… moto »).
 // entendus : [{ mot, sur, duree, lie : enchaîné au mot d'avant, « une moto » }]. Renvoie { fini : tout le mot est lu, debut : c'est juste jusqu'ici, sur : confiance moyenne }.
 function suivre(entendus, mot) {
-  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('')).filter(Boolean), n = syl.length;
+  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('').replace('k', 'c')).filter(Boolean), n = syl.length;
   const morceaux = (k, l) => {
     const t = entendus.slice(k, k + l).map(e => e.mot).join(' '), r = [], pareil = PAREILS[mot]?.[t];
     if (pareil) r.push(pareil);
@@ -239,7 +239,7 @@ function malle(parler = true) {
 
 async function jouer(etape) {
   const moi = ++partie; noter('jeu ' + etape.id);
-  if (etat.ecoute && ['karaoke', 'conte'].includes(etape.jeu)) Ecoute.preparer();
+  if (etat.ecoute && [etape.jeu, ...(etape.parts || []).map(p => p[0])].some(x => x === 'karaoke' || x === 'conte')) Ecoute.preparer();
   app.innerHTML = `<div class="partie">
     <div class="haut"><button class="sortie" aria-label="Quitter (rester appuyé)">${ICONES.maison}</button><div class="points"></div></div>
     <div class="plateau"></div>
@@ -365,7 +365,8 @@ function creerLecteur(j, zone, montrer) {
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
     if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
-    const pas = etat.niveau === 1 && syl.length > 1; // au-delà, tout d'un coup
+    const pas = etat.niveau === 1 && syl.length > 1 && !g.seul; // au-delà, tout d'un coup
+    const modele = (g.art && SONS[g.art + ' ' + mot] ? g.art + ' ' : '') + mot; // « le papa »
     if (pas && premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
     if (pas) for (const [i, s] of syl.entries()) {
       syl.forEach((x, k) => { x.classList.toggle('attente', k > i); x.classList.toggle('active', k === i); });
@@ -375,7 +376,7 @@ function creerLecteur(j, zone, montrer) {
 
     if (reconnait) {
       syl.forEach(x => x.classList.remove('attente', 'active'));
-      await j.consigne(pas && tour++ === 0 ? (g.art ? 'toutEnsemble' : 'lireMot') : 'aToi');
+      await j.consigne(g.seul || (pas && tour++ === 0 ? (g.art ? 'toutEnsemble' : 'lireMot') : 'aToi'));
       let r = await verifier(mot);
       if (r !== 'bon' && r !== 'panne') {
         await j.consigne('ensemble');
@@ -395,7 +396,7 @@ function creerLecteur(j, zone, montrer) {
       }
       if (r !== 'panne') {
         if (r === 'autre') rate(mot); // un doute ou un silence n'est pas une faute
-        if (g.suite) await conter(); else { await j.consigne('compare'); await j.dire(mot, .75); await montrer(mot); }
+        if (g.suite) await conter(); else { await j.consigne('compare'); await j.dire(modele, .75); await montrer(mot); }
         return 'revoir';
       }
       // Écoute indisponible (micro refusé, panne) : on continue sans juger.
@@ -405,11 +406,12 @@ function creerLecteur(j, zone, montrer) {
     }
 
     syl.forEach(x => { x.classList.remove('attente'); x.classList.add('active'); });
+    if (g.seul) await j.consigne(g.seul);
     await aToi();
     if (g.suite) { await conter(); return 'neutre'; }
     // Rien n'a été vérifié : on donne le modèle, sans féliciter.
     if (tour++ % 2 === 0) await j.consigne('compare');
-    await j.dire(mot, .75);
+    await j.dire(modele, .75);
     await montrer(mot);
     return 'neutre';
   };
@@ -496,14 +498,14 @@ const JEUX = {
     const lire = creerLecteur(j, j.plateau.querySelector('.lecture'), mot => {
       if (imageDe(mot)) { image.innerHTML = imageDe(mot); image.classList.add('la'); }
     });
-    const file = mots.map(([mot, aide]) => ({ mot, aide, repris: false }));
+    const file = mots.map(([mot, aide, g = {}]) => ({ mot, aide, g, repris: false }));
     let fait = 0, reconnus = 0;
     while (file.length) {
       const q = file.shift();
       image.textContent = ''; image.classList.remove('la');
-      const r = await lire(q.mot, q.aide);
+      const r = await lire(q.mot, q.aide, q.g);
       if (r === 'bon') reconnus++;
-      if (r === 'revoir' && !q.repris) file.push({ mot: q.mot, aide: 'bloc', repris: true }); else fait++;
+      if (r === 'revoir' && !q.repris) file.push({ mot: q.mot, aide: 'bloc', g: { art: q.g.art }, repris: true }); else fait++;
       j.points(fait, fait + file.length);
       await j.pause(1000);
     }
@@ -557,7 +559,7 @@ const JEUX = {
     return reconnus === pas.length;
   },
 
-  async fusion(j, { paires }) {
+  async fusion(j, { paires, simple }) {
     j.points(0, paires.length);
     for (const [n, [a, b, tout]] of paires.entries()) {
       const c = x => `<button class="copain ${x.length > 1 ? 'double' : ''}" data-son="${x}">${x}</button>`;
@@ -586,9 +588,9 @@ const JEUX = {
       if (n === 0) j.consigne('fusion').catch(() => {});
       await j.attendre(reunis);
       carillon(); etincelles();
-      const son = lecon().son;
-      j.plateau.innerHTML = `<div class="reuni">${lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
-      if (n === 0) await j.consigne('copains-' + son); else await j.dire(tout, .7);
+      const son = simple ? '' : lecon().son;
+      j.plateau.innerHTML = `<div class="reuni">${simple || lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
+      if (n === 0 && !simple) await j.consigne('copains-' + son); else await j.dire(tout, .7);
       j.points(n + 1, paires.length);
       await j.pause(900);
     }
