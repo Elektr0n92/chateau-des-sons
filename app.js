@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 21; // le même numéro que dans sw.js
+const VERSION = 23; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -237,7 +237,7 @@ function malle(parler = true) {
   if (parler === true || parler instanceof Event) dire(PHRASES.malle, .95);
 }
 
-async function jouer(etape) {
+async function jouer(etape, apercu = false) {
   const moi = ++partie; noter('jeu ' + etape.id);
   if (etat.ecoute && [etape.jeu, ...(etape.parts || []).map(p => p[0])].some(x => x === 'karaoke' || x === 'conte')) Ecoute.preparer();
   app.innerHTML = `<div class="partie">
@@ -248,11 +248,12 @@ async function jouer(etape) {
   const $ = s => app.querySelector(s);
 
   // Il faut rester appuyé pour sortir : un doigt qui traîne ne quitte pas le jeu.
+  const quitter = apercu ? () => location.reload() : accueil;
   const sortie = $('.sortie'); let tenue;
   const lacher = () => { clearTimeout(tenue); sortie.classList.remove('tenu'); };
-  sortie.onpointerdown = () => { sortie.classList.add('tenu'); tenue = setTimeout(accueil, 900); };
+  sortie.onpointerdown = () => { sortie.classList.add('tenu'); tenue = setTimeout(quitter, 900); };
   sortie.onpointerup = sortie.onpointerleave = sortie.onpointercancel = lacher;
-  sortie.onclick = e => { if (e.detail === 0) accueil(); }; // clavier et lecteurs d'écran
+  sortie.onclick = e => { if (e.detail === 0) quitter(); }; // clavier et lecteurs d'écran
 
   const vivant = v => { if (moi !== partie) throw new Quitte(); return v; };
   let dernier = '';
@@ -280,6 +281,7 @@ async function jouer(etape) {
   try {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
+    if (apercu) return quitter();
     const avant = nbCadeaux();
     const premiere = !etat.faits[etape.id];
     etat.faits[etape.id] = (etat.faits[etape.id] || 0) + 1;
@@ -446,9 +448,12 @@ function creerLecteur(j, zone, montrer) {
 function creerPerso(scene, mot, [x, y], t) {
   const p = PERSOS[mot], e = document.createElement('button');
   e.className = 'perso ' + p.entre; e.dataset.mot = mot; e.disabled = true; e.setAttribute('aria-label', mot);
-  e.innerHTML = `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
+  const papier = scene.classList.contains('plaine') && Plaine.dessins[mot];
+  e.innerHTML = papier ? `<span aria-hidden="true">${papier}</span>` : `<span><svg viewBox="0 0 200 200" aria-hidden="true">${p.svg}</svg></span>`;
   e.style.cssText = `left:${x}%;bottom:${y}%;--t:${t}`;
-  scene.append(e); return e;
+  scene.append(e);
+  if (papier) Plaine.entrer(scene, e, mot);
+  return e;
 }
 function animer(e, classe, ms = 900) {
   e.classList.remove(classe); void e.offsetWidth; e.classList.add(classe);
@@ -475,7 +480,8 @@ function gesteConte(scene, g) {
       e.onclick = () => {
         if (e.pose) return;
         aider(false); vit(e); carillon([660 + coups * 110, 880 + coups * 110]); if (SONS['bruit:' + g.touche]) dire('bruit:' + g.touche);
-        if (g.va) [e.style.left, e.style.bottom] = g.va[coups].map(n => n + '%');
+        if (g.touche === 'caribou' && scene.classList.contains('plaine')) Plaine.avancer(scene, e, g.va[coups]);
+        else if (g.va) [e.style.left, e.style.bottom] = g.va[coups].map(n => n + '%');
         if (g.tour) animer(e, 'tour', 2600);
         coups++;
         if (g.toutes) { e.pose = true; e.classList.add('allume'); }
@@ -504,9 +510,14 @@ function gesteConte(scene, g) {
           const c = proche.c; restent.delete(c.dataset.mot);
           e.pose = true; e.classList.remove('prenable'); c.append(e); // il suivra celui qui le reçoit
           e.style.left = g.place[0] * 100 + '%'; e.style.bottom = g.place[1] * 100 + '%'; e.style.setProperty('--t', g.taille * getComputedStyle(c).getPropertyValue('--t'));
+          if (scene.classList.contains('plaine')) Plaine.poser(e, o);
           vit(c); carillon([660, 880, 1100]);
-          if (g.tour) setTimeout(() => animer(c, 'tour', 2600), 300);
-          if (!restent.size) setTimeout(finir, g.tour ? 700 : 1300);
+          if (g.tour) setTimeout(() => {
+            if (scene.classList.contains('plaine')) Plaine.rouler(scene, c, true);
+            else animer(c, 'tour', 2600);
+          }, 300);
+          const dureeTour = scene.classList.contains('plaine') ? 2900 : 700;
+          if (!restent.size) setTimeout(finir, g.tour ? dureeTour : 1300);
         };
         e.onpointerup = e.onpointercancel = lacher;
       };
@@ -544,6 +555,7 @@ const JEUX = {
     j.plateau.classList.add('conte');
     j.plateau.innerHTML = `<div class="decor ${decor}"><div class="astres" aria-hidden="true">${'<i></i>'.repeat(12)}</div><div class="sol"></div></div><div class="lecture"></div>`;
     const scene = j.plateau.querySelector('.decor'), carte = j.plateau.querySelector('.lecture');
+    if (decor === 'plaine') Plaine.installer(scene);
     let ici;
     const apparaitre = async mot => {
       [[ici.x, ici.y], ...(ici.aussi || [])].forEach((p, i) => creerPerso(scene, mot, p, ici.t).style.setProperty('--retard', i * .22 + 's'));
@@ -553,9 +565,11 @@ const JEUX = {
     const raconter = async t => { j.encore = [t]; j.montrer(t); await j.dire(t, .9); };
     carte.classList.add('cachee');
     await raconter(debut);
+    if (decor === 'plaine') await Plaine.soleil(scene, j, raconter);
     let reconnus = 0;
     for (const [n, p] of pas.entries()) {
       ici = p;
+      if (decor === 'plaine') scene.dataset.lecture = p.mot;
       if (p.nuit) scene.classList.add('nuit');
       await raconter(p.dit);
       if (n === 0 && !p.lettre) await j.consigne('magie');
@@ -574,6 +588,7 @@ const JEUX = {
       j.points(n + 1, pas.length);
       await j.pause(500);
     }
+    if (decor === 'plaine') await Plaine.etoiles(scene, j, raconter);
     j.plateau.classList.add('finale'); // la scène prend toute la place
     await raconter(fin);
     scene.querySelectorAll('.perso').forEach(e => {
@@ -968,4 +983,13 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-demarrer();
+// Lien de démonstration isolé. Aucun résultat ni réglage de l'enfant n'est enregistré.
+if (location.hash === '#caribou') {
+  app.innerHTML = `<div class="livre-plaine"><h1>La plaine du caribou</h1>
+    <button class="gros">Ouvrir le livre</button><small>Essai sans micro</small></div>`;
+  app.querySelector('button').onclick = () => {
+    reveillerSon();
+    Object.assign(etat, {ecoute:false, micro:false, niveau:2});
+    jouer(LECONS.flatMap(l => l.etapes).find(e => e.decor === 'plaine'), true);
+  };
+} else demarrer();

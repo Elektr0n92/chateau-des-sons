@@ -1,0 +1,126 @@
+/* Le livre « ou » : plans de papier et marionnettes. */
+.plaine .sol { display:none }
+.plaine .paysage, .plaine .horizon { position:absolute; inset:0; pointer-events:none }
+.plaine .horizon { background:center / 100% 100% url(papier/paysage.webp) #d3e2ef; transition:filter 2.8s }
+.plaine.nuit .horizon { filter:brightness(.58) sepia(.24) hue-rotate(190deg) saturate(1.7) }
+.plaine .paysage::after { content:""; position:absolute; inset:0; background:linear-gradient(#121143ce,#37307855 55%,#5f5a9c22); opacity:0; transition:opacity 2.5s }
+.plaine.nuit .paysage::after { opacity:1 }
+.plaine .lune { position:absolute; left:69%; top:8%; width:min(10cqw,17cqh); aspect-ratio:1; border-radius:50%; background:#ffe194; box-shadow:0 2px 6px #9f592855,0 0 42px #ffda7c; transition:transform 2.6s,opacity 2s }
+.plaine .lune { left:53%; background:#fff4cc; box-shadow:0 0 36px #fff6cfaa; transform:translateY(90%); opacity:0; z-index:1 }
+.plaine.nuit .soleil { transform:translateY(125%); opacity:0 }
+.plaine.nuit .lune { transform:none; opacity:1 }
+.plaine .flocons i { position:absolute; top:-10px; aspect-ratio:1; border-radius:50%; background:#fff; animation:neige linear infinite; z-index:1 }
+@keyframes neige { 0% { opacity:0 } 15%,75% { opacity:.82 } 50% { transform:translate(3cqw,45cqh) } 100% { transform:translate(-1cqw,95cqh);opacity:0 } }
+.plaine .traces { position:absolute; left:2%; top:72%; height:12%; width:29% }
+.plaine .traces i { position:absolute; width:4%; height:8%; background:#807ba488; border-radius:50%; box-shadow:0 4px #807ba488, inset 0 1px #53528780; transform:rotate(15deg); opacity:0 }
+.plaine.avance .traces i { animation:empreinte .3s calc(var(--i)*.12s) forwards }
+@keyframes empreinte { to { opacity:1 } }
+.plaine .tresor { position:absolute; left:66%; bottom:16%; transform:translateX(-50%); color:#ffb21b; text-shadow:0 0 6px white,0 1px 2px #c4741c; font-size:min(4cqw,7cqh); display:none }
+.plaine .tresor b { font-size:1.55em }
+.plaine[data-lecture="bijou"]:not(:has([data-mot="bijou"])) .tresor { display:block; animation:halo-neige 1.6s ease-in-out infinite alternate }
+@keyframes halo-neige { to { opacity:.55; translate:0 -6px } }
+.plaine .soleil { position:absolute; width:min(14cqw,22cqh); left:67%; top:5%; visibility:hidden; filter:drop-shadow(0 0 12px #fff3a6); transition:opacity 2s,transform 2.6s }
+.plaine.matin .soleil { visibility:visible }
+.plaine .horizon { transform:scale(1.09); transform-origin:30% 54%; transition:transform 2.2s ease-in-out,filter 2.8s }
+.plaine .sapin { position:absolute; height:87%; bottom:11%; transition:transform 2s ease-in-out,filter 2s; pointer-events:none }
+.plaine .gauche { right:91% }
+.plaine .droite { left:90%; height:72% }
+.plaine.avance .horizon { transform:translateX(-3%) scale(1.14) }
+.plaine.avance .gauche { transform:translateX(-26%) }
+.plaine.avance .droite { transform:translateX(-9%) }
+.plaine[data-lecture="moto"] .horizon,.plaine[data-lecture="loulou"] .horizon { transform:scale(1.03) translateX(-1%) }
+.plaine:is([data-lecture="moto"],[data-lecture="loulou"],.nuit) .sapin { transform:translateY(12%) scale(.68) }
+.plaine.nuit .sapin { filter:brightness(.38) }
+.plaine.nuit .horizon { transform:scale(1) }
+.plaine .paysage { isolation:isolate; overflow:hidden }
+.plaine .perso { transition:none }
+.plaine .perso > span { position:relative; pointer-events:none; filter:drop-shadow(-2px 3px 2px #40213644) }
+.plaine .perso img,.plaine .bois { position:absolute; display:block; user-select:none; pointer-events:none }
+.plaine .perso > span::before { content:""; position:absolute; bottom:0; left:10%; width:80%; height:8%; background:radial-gradient(ellipse,#42305e52,transparent 71%) }
+.plaine .perso .perso > span::before,.plaine .tenu > span::before { display:none }
+.plaine .perso[data-mot="caribou"] { font-size:min(72cqh,40cqw) }
+.plaine .perso:is([data-mot="caribou"],[data-mot="moto"]) > span { animation:none }
+.plaine .corps { width:59%; left:4%; bottom:25% }
+.plaine .jambe { height:34%; bottom:4%; transform-origin:50% 12% }
+.plaine .j0,.plaine .j1 { bottom:6%; filter:brightness(.74) }
+.plaine .j0 { left:24% }.plaine .j1 { left:50% }
+.plaine .j2 { left:14% }.plaine .j3 { left:39% }
+.plaine .bois { width:59%; height:64%; left:39%; bottom:38%; transform-origin:28% 80%; animation:salut 4s ease-in-out infinite; transition:rotate .8s }
+.plaine .veille,.plaine .ferme { inset:0; width:100%; height:100%; object-fit:contain; transition:opacity .24s }
+.plaine .ferme,.plaine.bonne-nuit .perso:not(.joue) > span .veille { opacity:0 }
+.plaine.bonne-nuit .perso:not(.joue) > span .ferme { opacity:1 }
+.plaine.bonne-nuit .bois,.plaine[data-lecture="bijou"] .bois { rotate:11deg }
+.plaine [data-mot="caribou"].joue .bois { animation:salut .65s ease-in-out 2 }
+@keyframes salut { 0%,100% { transform:rotate(-4deg) } 55% { transform:rotate(3deg) } }
+.plaine .perso[data-mot="bijou"] { font-size:max(52px,min(22cqh,16cqw)) }
+.plaine .pendentif { height:95%; left:15%; top:0 }
+.plaine .reflet { position:absolute; left:47%; top:20%; font:normal .3em/1 sans-serif; color:white; text-shadow:0 0 5px white; animation:scintille 1.8s infinite }
+.plaine .perso .perso[data-mot="bijou"] { font-size:.245em; transform-origin:0 0; animation:balancier 2.3s .3s ease-out }
+@keyframes balancier { 0% {rotate:0deg} 10% {rotate:-34deg} 24% {rotate:24deg} 40% {rotate:-18deg} 60% {rotate:9deg} 78% {rotate:-4deg} 100% {rotate:0deg} }
+.plaine .perso[data-mot="moto"] { font-size:min(45cqh,27cqw) }
+.plaine .cadre { width:98%; left:1%; bottom:19% }
+.plaine .pneu { width:41%; height:41%; bottom:3% }
+.plaine .arriere {left:-4%}.plaine .avant {right:-3%}
+.plaine .en-route { z-index:2 }
+.plaine .en-route .cadre,.plaine .en-route [data-mot="loulou"] > span { animation:ressort .34s ease-in-out infinite alternate }
+@keyframes ressort {to{translate:0 2.5%;rotate:1.6deg}}
+.plaine .perso[data-mot="loulou"] { font-size:min(34cqh,20cqw) }
+.plaine > .perso[data-mot="loulou"]:not(.tenu) > span { animation:bond .95s ease-in-out both }
+@keyframes bond {from{translate:-92% 18%;scale:.7} 48%{translate:-45% -32%;rotate:8deg} 82%{translate:0 0;scale:1.06 .94} to{scale:1} }
+.plaine .perso .perso[data-mot="loulou"] {font-size:.76em}
+.plaine .perso[data-mot="doudou"] {font-size:max(44px,min(22cqh,14cqw))}
+.plaine .ours { height:96%; bottom:4%; left:13% }
+.plaine .perso .perso[data-mot="doudou"] { font-size:.32em }
+.plaine [data-mot="loulou"] .perso[data-mot="doudou"] { font-size:.61em }
+.plaine .perso .perso[data-mot="doudou"] > span { animation:calin .72s both }
+@keyframes calin {from{scale:1.2;rotate:14deg}60%{scale:.93;rotate:-6deg}to{rotate:-9deg}}
+.plaine .dessin-soleil { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(76cqh,66cqw); aspect-ratio:1; border-radius:50%; touch-action:none; background:#fff7d282; box-shadow:0 0 0 100vmax #281f5544; color:#b06010 }
+.dessin-soleil i {position:absolute;width:8%;aspect-ratio:1;left:46%;top:46%;border-radius:100%;background:#fffaf0;box-shadow:0 1px 5px #90461299;transform:rotate(var(--angle)) translateX(4.7em);font-size:min(6.08cqh,5.28cqw);pointer-events:none}
+.dessin-soleil .dore {background:#ffc72c;box-shadow:0 0 12px gold}
+.dessin-soleil b {font-size:min(25cqh,21cqw);pointer-events:none}
+.dessin-soleil::after {content:"";position:absolute;inset:7%;border-radius:50%;border:4px solid transparent;border-top-color:#ee971b;animation:tourne 2.7s linear infinite;pointer-events:none}
+.veilleuses button {position:absolute;transform:translate(-50%,-50%);background:transparent;color:#fff4ab;font-size:clamp(35px,10cqh,64px);line-height:1;padding:6px;min-width:50px;min-height:50px;animation:halo-neige .9s infinite alternate}
+.veilleuses button:disabled {color:#ffd250;text-shadow:0 0 16px #fff5a9;animation:none;scale:1.12;pointer-events:none}
+.conte:has(.lecture:not(.cachee)) .plaine :is(.flocons i,.bois,.tresor) { animation-play-state:paused }
+@container (max-aspect-ratio: 1/1) {
+  .plaine .horizon {background-size:155% 100%}
+  .plaine .perso[data-mot="caribou"] {font-size:43cqw}
+  .plaine .sapin {height:59%;bottom:16%}
+}
+@media (prefers-reduced-motion:reduce) {
+  .plaine * {transition:none!important}
+  .plaine .flocons {display:none}
+}
+.calme .plaine *, .calme .plaine *::before,.calme .plaine *::after {animation:none!important;transition:none!important}
+.calme .plaine .flocons {display:none}
+.livre-plaine { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:center/cover url(papier/paysage.webp); border-radius:28px; text-align:center }
+.livre-plaine h1,.livre-plaine small {background:#fffaf0ea;border-radius:28px;padding:8px 18px}
+.livre-plaine h1 {font-size:clamp(24px,6vw,52px)}
+.livre-plaine::before {content:"";width:min(44vw,32vh);aspect-ratio:1;background:center/contain no-repeat url(papier/tete.webp);filter:drop-shadow(0 6px 6px #61342944);animation:salut 4s infinite}
+
+.plaine .en-route::after {content:"";position:absolute;left:1%;bottom:4%;width:7%;aspect-ratio:1;border-radius:50%;background:white;box-shadow:-.06em -.04em #fff9,-.08em .02em white;animation:poudre .38s infinite}
+@keyframes poudre {from{opacity:.95}to{translate:-.23em -.08em;opacity:0;scale:1.55}}
+.plaine .perso[data-mot="loulou"]:not(.tenu):not(.prenable) .veille {transform-origin:bottom center}
+.plaine.bonne-nuit .bois,.plaine.bonne-nuit [data-mot="loulou"] > span {animation:souffle 3.2s ease-in-out infinite}
+@keyframes souffle {50%{translate:0 1.8%;rotate:2deg}}
+@media(max-height:460px){
+  .livre-plaine{gap:6px}
+  .livre-plaine h1{font-size:clamp(20px,7vh,34px);padding:4px 16px}
+  .livre-plaine::before{width:min(28vh,32vw)}
+  .livre-plaine small{padding:3px 12px}
+}
+/* Quand la carte de lecture se range, rendre la place au décor. */
+.conte:has(.plaine) .lecture.cachee { pointer-events:none; visibility:hidden }
+@media(min-height:461px) {
+  .conte:has(.plaine) .lecture {transition:opacity .25s,min-height .5s,max-height .5s,padding .5s;max-height:200px}
+  .conte:has(.plaine) .lecture.cachee {min-height:0;max-height:0;padding:0;overflow:hidden}
+}
+@media(max-height:460px){
+  .conte:has(.plaine) .lecture.cachee {display:none}
+  .conte:has(.plaine) .paysage .horizon {background-size:100% auto;background-position:50% 54%}
+  .partie:has(.plaine) {gap:4px}
+  .partie:has(.plaine) .pied {min-height:64px}
+  .partie:has(.plaine) .guide {height:64px;width:54px}
+  .partie:has(.plaine) .sortie {width:44px;height:44px;padding:8px}
+}
+.plaine > .perso.prenable:not(.tenu) {transition:left .35s ease-out,bottom .35s ease-out}

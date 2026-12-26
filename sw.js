@@ -1,8 +1,10 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=21'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-21';
+importScripts('sons.js?v=23'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-23';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
-const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'ecoute.js', 'royaume.js', 'lettres.js', 'ciel.js', 'app.js', 'manifest.webmanifest',
+const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
+  'papier/bijou.webp', 'papier/corps.webp', 'papier/loulou.webp', 'papier/moto.webp', 'papier/ours.webp', 'papier/patte.webp', 'papier/paysage.webp', 'papier/repos.webp', 'papier/roue.webp', 'papier/sapin.webp', 'papier/soleil.webp', 'papier/sommeil.webp', 'papier/tete.webp',
+  'ecoute.js', 'royaume.js', 'lettres.js', 'ciel.js', 'app.js', 'manifest.webmanifest',
   'polices/andika-latin-400-normal.woff2', 'polices/andika-latin-700-normal.woff2',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 
