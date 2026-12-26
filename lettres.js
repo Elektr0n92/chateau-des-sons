@@ -249,15 +249,22 @@ const JEUX_LETTRES = {
 };
 
 // Dans l'histoire des voyelles, on ne lit pas encore de mot : la bonne lettre fait apparaître le personnage.
-async function choisirLettre(j, carte, { lettre, parmi, mot, trou }) {
+async function choisirLettre(j, carte, { dit, lettre, parmi, mot, trou }) {
   const lecteur = [...carte.childNodes]; // la zone où se lisent les mots : remise en place après le choix
-  carte.innerHTML = `${trou ? `<p class="a-trou">${trou[0]}<b></b>${trou[1]}</p>` : ''}<div class="lettres-conte">${melange(parmi).map(l => `<button data-l="${l}">${l}</button>`).join('')}</div>`;
+  // Le mot est écrit, avec la lettre à trouver en couleur : « iris » pour le début, « tortue » pour la fin. Le toucher le fait réentendre.
+  const ou = /à la fin/.test(dit) ? mot.lastIndexOf(lettre) : mot.indexOf(lettre), suite = mot.slice(ou + lettre.length);
+  j.encore = trou ? [dit, PHRASES.trou, mot] : [dit, mot];
+  carte.innerHTML = `${trou ? `<p class="a-trou">${trou[0]}<b></b>${trou[1]}</p>` : `<button class="a-trou mot-aide" aria-label="Réécouter le mot">${mot.slice(0, ou)}<b class="plein">${lettre}</b>${ou && suite ? `<i>${suite}</i>` : suite}</button>`}<div class="lettres-conte">${melange(parmi).map(l => `<button data-l="${l}">${l}</button>`).join('')}</div>`;
   let juste = true;
   if (trou) (async () => { await j.consigne('trou'); await j.dire(mot, .75); })().catch(() => {});
-  await j.attendre(new Promise(res => carte.querySelectorAll('button').forEach(b => {
+  else { carte.querySelector('.mot-aide').onclick = () => { if (!document.body.classList.contains('parle')) dire(mot, .75); }; j.dire(mot, .75).catch(() => {}); }
+  // Elle hésite : la princesse répète, deux fois au plus.
+  let rappels = 0; const rappel = setInterval(() => { if (!carte.isConnected || rappels++ >= 2) clearInterval(rappel); else j.redire(); }, 14000);
+  await j.attendre(new Promise(res => carte.querySelectorAll('.lettres-conte button').forEach(b => {
     b.onclick = async () => {
-      if (b.dataset.l === lettre) { carte.querySelectorAll('button').forEach(x => { x.onclick = null; }); b.classList.add('bon'); carillon(); etincelles(); return res(); }
+      if (b.dataset.l === lettre) { clearInterval(rappel); carte.querySelectorAll('button').forEach(x => { x.onclick = null; }); b.classList.add('bon'); carillon(); etincelles(); return res(); }
       juste = false; b.disabled = true; animer(b, 'non', 400);
+      if (trou) { const v = carte.querySelector('.a-trou b'); v.textContent = lettre; v.className = 'indice'; } // après une erreur, la réponse se devine en gris
       try { await j.dire(b.dataset.l, .7); await j.consigne('ecouteMot'); await j.dire(mot, .75); } catch { /* partie quittée */ }
     };
   })));

@@ -248,7 +248,7 @@ const SONS = {
   "cygne": "n-cygne.mp3",
   "éléphant": "n-eeleephant.mp3",
   "fée": "n-feee.mp3",
-  "l": "n-l.mp3",
+  "l": "le.mp3",
   "ra": "n-ra.mp3",
   "lé": "n-lee.mp3",
   "m": "n-m.mp3",

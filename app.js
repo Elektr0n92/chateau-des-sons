@@ -12,7 +12,7 @@ ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 19; // le même numéro que dans sw.js
+const VERSION = 20; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -243,7 +243,7 @@ async function jouer(etape) {
   app.innerHTML = `<div class="partie">
     <div class="haut"><button class="sortie" aria-label="Quitter (rester appuyé)">${ICONES.maison}</button><div class="points"></div></div>
     <div class="plateau"></div>
-    <div class="pied"><svg class="guide" aria-hidden="true"><use href="#princesse"/></svg><p class="parole" aria-live="polite"></p><div class="actions"></div></div>
+    <div class="pied"><svg class="guide" aria-hidden="true"><use href="#princesse"/></svg><div class="bulle"><p class="parole" aria-live="polite"></p><button class="redire" aria-label="Réécouter la princesse">${ICONES.son}</button></div><div class="actions"></div></div>
   </div>`;
   const $ = s => app.querySelector(s);
 
@@ -255,16 +255,28 @@ async function jouer(etape) {
   sortie.onclick = e => { if (e.detail === 0) accueil(); }; // clavier et lecteurs d'écran
 
   const vivant = v => { if (moi !== partie) throw new Quitte(); return v; };
+  let dernier = '';
   const j = {
     plateau: $('.plateau'), actions: $('.actions'),
     dire: async (t, v) => { vivant(); await dire(t, v); vivant(); },
     pause: async ms => { await pause(ms); vivant(); },
-    consigne: async (cle) => { $('.parole').textContent = PHRASES[cle]; await j.dire(PHRASES[cle], .95); },
+    consigne: async (cle) => { j.montrer(PHRASES[cle]); await j.dire(PHRASES[cle], .95); },
     attendre: async p => vivant(await p),
     points: (n, total) => { $('.points').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'fait' : ''}"></i>`).join(''); },
-    montrer: t => { $('.parole').textContent = t; },
+    montrer: t => { $('.parole').textContent = t; if (t !== PHRASES.aToi) dernier = t; },
+    encore: null, // dans une histoire : ce qu'il faut redire, à la place de la dernière consigne
     vivant,
+    // Toucher la bulle ou la princesse : elle répète. Jamais par-dessus une autre phrase, ni pendant que le jeu écoute l'enfant.
+    redire: async () => {
+      if (moi !== partie || document.body.classList.contains('parle') || $('.ecoute.la.mot-entier')) return;
+      for (const [i, t] of (j.encore || [dernier]).filter(Boolean).entries()) {
+        if (i === 0) $('.parole').textContent = t;
+        const dit = dire(t, .85), tour = taire.tour; await dit;
+        if (moi !== partie || tour !== taire.tour) return; // le jeu a repris la parole
+      }
+    },
   };
+  $('.bulle').onclick = $('.guide').onclick = j.redire;
   try {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
@@ -524,7 +536,7 @@ const JEUX = {
       await bruit(mot); j.vivant();
     };
     const lire = pas.some(p => !p.lettre) && creerLecteur(j, carte, apparaitre);
-    const raconter = async t => { j.montrer(t); await j.dire(t, .9); };
+    const raconter = async t => { j.encore = [t]; j.montrer(t); await j.dire(t, .9); };
     carte.classList.add('cachee');
     await raconter(debut);
     let reconnus = 0;

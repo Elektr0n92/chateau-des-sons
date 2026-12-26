@@ -45,13 +45,16 @@ h1, h2, p { margin: 0; }
 .plateau { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; min-height: 0; }
 .pied { min-height: 104px; display: flex; align-items: flex-end; gap: 14px; }
 .pied .guide { width: 84px; height: 100px; flex: none; }
-.pied .parole { align-self: center; background: var(--neige); border-radius: 20px; padding: 12px 18px; min-height: 52px; }
+.bulle { align-self: center; position: relative; min-width: 0; cursor: pointer; } .pied .guide { cursor: pointer; }
+.redire { position: absolute; left: 7px; top: 50%; translate: 0 -50%; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 9px; border-radius: 50%; background: var(--action); color: #fff; } .redire svg { width: 100%; height: 100%; display: block; }
+.pied .parole { margin: 0; background: var(--neige); border-radius: 20px; padding: 12px 18px 12px 56px; min-height: 54px; display: flex; align-items: center; }
+.partie:has(.ecoute.la.mot-entier) .redire { opacity: .25; }
 .pied .actions { margin-left: auto; align-self: center; display: flex; gap: 12px; }
 .gros { background: var(--action); color: #fff; border-radius: 20px; min-height: 64px; padding: 10px 24px; box-shadow: 0 5px 0 #08565a; font-size: 1.2rem; }
 .gros.rond { width: 68px; padding: 14px; background: var(--action); box-shadow: 0 5px 0 #08565a; }
 .ecoute-active { background: var(--son); box-shadow: 0 0 0 10px #c8195f44; }
 .gros svg { width: 100%; height: 100%; display: block; }
-@media (max-width: 480px) { .pied .guide { width: 58px; height: 70px; } .pied { gap: 8px; } .pied .parole { padding: 8px 12px; font-size: 1rem; } .gros { padding: 10px 14px; font-size: 1.05rem; } }
+@media (max-width: 480px) { .pied .guide { width: 58px; height: 70px; } .pied { gap: 8px; } .pied .parole { padding: 8px 12px 8px 53px; font-size: 1rem; } .gros { padding: 10px 14px; font-size: 1.05rem; } }
 
 .mot { display: flex; justify-content: center; font-weight: 700; line-height: 1.25; font-size: min(calc(84vw / (var(--n) * .78)), 30vh, 11rem); }
 .syl { display: flex; padding: 0 .1em; border-radius: .2em; transition: background .25s; }
@@ -519,3 +522,8 @@ h1, h2, p { margin: 0; }
 .blocs button.non { animation: non .4s; }
 .blocs.accroches { gap: 0; } .blocs.accroches button { border-radius: 0; box-shadow: none; }
 .blocs.accroches button:first-child { border-radius: .22em 0 0 .22em; } .blocs.accroches button:last-child { border-radius: 0 .22em .22em 0; }
+
+/* Le mot écrit dans l'histoire des voyelles, la lettre à trouver en couleur */
+.mot-aide { background: none; padding: 0; min-height: 0; color: var(--encre); font-size: min(13vw, 9vh, 4.5rem); } .mot-aide i { font-style: normal; color: #a39dbb; }
+.mot-aide b.plein { min-width: 0; margin: 0; border: 0; padding: 0 .05em; }
+.a-trou b.indice { color: #c9c2dd; }
