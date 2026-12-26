@@ -423,7 +423,7 @@ const SONS = {
   "ko": "co.mp3",
   "ku": "net-cu.mp3",
   "teau": "to-2.mp3",
-  "ha": "a.mp3",
+  "ha": "net-a.mp3",
   "he": "n-e.mp3",
   "hi": "n-i.mp3",
   "ho": "o.mp3",
