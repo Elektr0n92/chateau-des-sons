@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 30; // le même numéro que dans sw.js
+const VERSION = 31; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -222,7 +222,7 @@ const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
 // Suit les syllabes dans ce qui a été entendu, même dites lentement, une par une, ou reprises (« lou… lou », « mo… moto »).
 // entendus : [{ mot, sur, duree, lie : enchaîné au mot d'avant, « une moto » }]. Renvoie { fini : tout le mot est lu, debut : c'est juste jusqu'ici, sur : confiance moyenne }.
 function suivre(entendus, mot) {
-  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('').replace('k', 'c').replace('ll','l')).filter(Boolean), n = syl.length;
+  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('').replace('k', 'c').replace('ll','l').replace(/eau|au/g,'o')).filter(Boolean), n = syl.length;
   const morceaux = (k, l) => {
     const t = entendus.slice(k, k + l).map(e => e.mot).join(' '), r = [], pareil = PAREILS[mot]?.[t];
     if (pareil) r.push(pareil);
@@ -636,7 +636,8 @@ const JEUX = {
         await j.attendre(fait);
         if (p.geste.puis) await raconter(p.geste.puis);
       }
-      if (decor === 'ruisseau') await Ruisseau.jeu(scene,p.mot,j,raconter);
+      if (Voyages.livres[decor]) await Voyages.jeu(scene,p.mot,j,raconter);
+      else if (decor === 'ruisseau') await Ruisseau.jeu(scene,p.mot,j,raconter);
       else if (bonus) await Suites.jeu(scene, p.mot, j, raconter);
       else if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
       j.points(n + 1, pas.length);
@@ -718,7 +719,7 @@ const JEUX = {
             rate(mot); j.consigne('aide-' + son).catch(() => {}); return;
           }
           if (!reste.delete(c.i)) return;
-          b.forEach((x, m) => { if (cases[m].i === c.i) x.classList.add('trouve', cases[m].debut ? 'debut' : 'fin'); });
+          b.forEach((x, m) => { if (cases[m].i === c.i) x.classList.add('trouve', cases[m].debut ? 'debut' : cases[m+1]?.i === c.i ? 'milieu' : 'fin'); });
           carillon([880]); etincelles(8);
           await dire(son, .7);
           if (!reste.size) res();

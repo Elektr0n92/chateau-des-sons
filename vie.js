@@ -35,7 +35,7 @@ const Vie = (() => {
       const syl = MOTS[m]?.syl;
       const parties = !l && syl?.length>1 && syl.every((s,i)=>SONS[sonSyl(m,i)]);
       page.innerHTML='<div class="page-mot"><button class="petit retour-liste">‹ Mon carnet</button><button class="portrait" aria-label="Écouter le mot">'+(imageDe(m)||'✦')+'</button><div class="mot-carnet">'+(l?'<button>'+l+'</button>':dessinerSyllabes(m,'couleur'))+'</div><div class="jeu-carnet"></div></div>';
-      if ('abeille renard cygne tortue éléphant caribou loulou cheval lama vache chat mouche koala zèbre dauphin tigre coq hibou mouton cochon'.split(' ').includes(m)){
+      if ('abeille renard cygne tortue éléphant caribou loulou cheval lama vache chat mouche koala zèbre dauphin tigre coq hibou mouton cochon panda lapin taupe chameau'.split(' ').includes(m)){
         const choix=document.createElement('button');choix.className='petit mon-ami';
         const actualiser=()=>{
           choix.textContent=etat.compagnon===m?'♥ Mon compagnon':'♡ Choisir cet ami';

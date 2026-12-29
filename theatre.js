@@ -2,6 +2,7 @@
 // Les personnages, comme les objets qu'ils reçoivent, restent des boutons du conte.
 const Theatre = (() => {
   const livres = {
+    ...Voyages.livres,
     ...Object.fromEntries(Suites.livres.map(e=>[e.decor,[e.titre,e.photo]])),
     jardin:['Le jardin des voyelles','iris'], vallee:['La rame perdue','lama'],
     plaine:['La plaine du caribou','tete'], prairie:['Le festin de la prairie','chat'],
@@ -12,6 +13,7 @@ const Theatre = (() => {
   const calme = () => document.body.classList.contains('calme') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const marcheurs = ['cheval','lama','éléphant'];
   function dessin(mot) {
+    if(mot==='moulin')return image('moulinon');
     const pas = marcheurs.includes(mot) ? [0,1,2,3].map(i=>image(mot+i)).join('') : '';
     const ailes = mot==='abeille'?'<i class="aile-papier"></i><i class="aile-papier bis"></i>':'';
     return ailes+image(mot)+pas;
@@ -21,7 +23,7 @@ const Theatre = (() => {
     const fond=document.createElement('div');
     fond.className='fond-livre';
     fond.style.backgroundImage=`url("${fichier(decor)}")`;
-    fond.style.setProperty('--vertical',`url("${fichier(decor+'-mobile')}")`);
+    fond.style.setProperty('--vertical',`url("${fichier(Voyages.livres[decor]?decor:decor+'-mobile')}")`);
     scene.prepend(fond);
     const plan=document.createElement('div');
     plan.className='premier-plan';
@@ -197,7 +199,7 @@ const Theatre = (() => {
       <button class="essai-son">${ICONES.son} Tester le son</button></header>
       <div class="livres">${liste.map(couverture).join('')}</div>
       <p>Essai sans micro · La progression reste inchangée.</p>
-      ${liste.length===1?'<a href="?v=30#histoires">Toutes les histoires</a>':''}</section>`;
+      ${liste.length===1?'<a href="?v=31#histoires">Toutes les histoires</a>':''}</section>`;
     const retour=app.querySelector('a');
     if(retour)retour.onclick=e=>{e.preventDefault();location.hash='histoires';location.reload()};
     app.querySelector('.essai-son').onclick=async()=>{
@@ -205,7 +207,10 @@ const Theatre = (() => {
     };
     app.querySelectorAll('[data-livre]').forEach(b=>b.onclick=()=>{
       reveillerSon();Object.assign(etat,{ecoute:false,micro:false,niveau:2});
-      jouer(etapes.find(e=>e.decor===b.dataset.livre),true);
+      const histoire=etapes.find(e=>e.decor===b.dataset.livre);
+      const index=LECONS.findIndex(l=>l.etapes.includes(histoire));
+      if(index>=0)etat.lecon=index;
+      jouer(histoire,true);
     });
     return true;
   }

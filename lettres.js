@@ -16,6 +16,7 @@ function vignette(mot) {
 const symboles = new Map(Object.entries(MOTS).filter(([m,info])=>info.img && vignette(m)).map(([m,info])=>[info.img,m]));
 symboles.set('🛶','rame');
 function illustrerPhrase(s) {
+  if(s.includes('|')) return Voyages.illustrer(s);
   for (const [symbole,mot] of symboles) s = s.replaceAll(symbole,vignette(mot));
   return s;
 }

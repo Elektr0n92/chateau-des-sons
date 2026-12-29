@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const lire=f=>fs.readFileSync(f,'utf8');
 const env=vm.createContext({console,assert,existe:fs.existsSync});
-for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','suites','theatre','vie'])
+for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','theatre','vie'])
   vm.runInContext(lire(f+'.js'),env,{filename:f+'.js'});
 const app=lire('app.js');
 vm.runInContext(app.slice(app.indexOf('const sonner ='),app.indexOf('const NIVEAUX')).split('function niveaux')[0],env);
@@ -19,6 +19,10 @@ function controle(){
    }
  }
  function livre(e){
+   if(Voyages.livres[e.decor])for(const {mot} of e.pas){
+     assert(grammaire(mot).includes(mot),mot);
+     assert(suivre([{mot,sur:1,duree:.6}],mot).fini,mot);
+   }
    voix(e.debut);voix(e.fin);
    for(const p of e.pas){
      connu(p.mot);if(!p.lettre)lecture(p.mot);
@@ -81,6 +85,7 @@ function controle(){
     if(e.jeu==='images')e.mots.forEach(lecture);
     if(e.jeu==='oreille')e.series.flat().forEach(voix);
     if(e.jeu==='phrases')for(const [p,...choix] of e.phrases){
+      for(const scene of choix)if(scene.includes('|'))assert.equal((illustrerPhrase(scene).match(/<img/g)||[]).length,2,scene);
       phrases++;assert.equal(new Set(choix).size,3);
       voix(p);for(const mot of p.toLowerCase().replace('.','').split(' ')){
         if(MOTS[mot])lecture(mot);else voix(mot)

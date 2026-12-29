@@ -1,9 +1,11 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=30'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-30';
+importScripts('sons.js?v=31'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-31';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
   'atelier.css', 'vie.css', 'vie.js', 'ruisseau.js', 'ruisseau.css',
+  'voyages.css', 'voyages.js',
+  'papier/panda.webp','papier/ruban.webp','papier/maman.webp','papier/lapin.webp','papier/lutin.webp','papier/lait.webp','papier/balai.webp','papier/palais.webp','papier/taupe.webp','papier/saule.webp','papier/jaune.webp','papier/bateau.webp','papier/chapeau.webp','papier/chameau.webp','papier/cadeau.webp','papier/astre.webp','papier/bambous.webp','papier/clairiere.webp','papier/roses.webp','papier/couleurs.webp','papier/oasis.webp',
   'papier/ballon.webp', 'papier/mouton.webp', 'papier/cochon.webp', 'papier/pont.webp', 'papier/bosquet.webp', 'papier/moulinon.webp', 'papier/ruisseau.webp', 'papier/ruisseau-mobile.webp',
   'atelier/avion.webp', 'atelier/ballon.webp', 'atelier/bouche.webp', 'atelier/buisson.webp', 'atelier/cabane.webp',
   'atelier/caribou.webp', 'atelier/chateau.webp', 'atelier/ciel-m.webp', 'atelier/ciel.webp', 'atelier/coq.webp',
