@@ -1,0 +1,91 @@
+/* Visage de la guide */
+.voix-guide{opacity:0;transform-origin:100px 139px}
+.regard{transform-origin:100px 112px}
+.parle:not(.bruitage) :is(.guide,svg.heroine) .voix-guide{opacity:1;animation:articule .57s infinite}
+.parle:not(.bruitage) :is(.guide,svg.heroine) .sourire{opacity:0}
+@keyframes articule{0%,55%,100%{transform:scale(1,.17)}20%{transform:scale(.75,1.26)}75%{transform:scale(1.05,.8)}}
+@keyframes cil{0%,42%,46%,100%{transform:none}44%{transform:scaleY(.08)}}
+@keyframes salut{35%{rotate:-9deg}68%{rotate:6deg}}
+.guide .regard,svg.heroine .regard{animation:cil 4.7s infinite}
+.recompense svg.heroine,.partie:has(.reuni) .guide{animation:salut .75s ease-out}
+.partie:has(.lecture:not(.cachee),.ecoute.la,.mot .active):not(:has(.finale)) .guide,
+.partie:has(.lecture:not(.cachee),.ecoute.la,.mot .active) .guide .regard{animation:none}
+.paillettes-carnet,.petale{position:fixed;pointer-events:none;z-index:500;font:normal 25px/1 sans-serif;color:#ffd45f;text-shadow:0 1px 2px #b46012}
+.paillettes-carnet{margin:-12px}
+.petale{position:absolute;top:-28px}
+.petale:nth-child(odd){color:#fff7d5}
+.souvenir-final{position:absolute;top:3%;left:50%;transform:translateX(-50%);z-index:105;pointer-events:none;display:flex;gap:7px;filter:drop-shadow(0 3px 4px #57335540)}
+.souvenir-final span{background:#fffae7e8;border:3px solid white;display:grid;place-items:center;width:clamp(34px,13cqmin,80px);aspect-ratio:1;border-radius:50%;color:#905527;font-size:23px}
+.souvenir-final span:first-child{rotate:-9deg;translate:0 6px}
+.souvenir-final span:last-child{rotate:9deg;translate:0 6px}
+.souvenir-final img{width:85%;height:85%;object-fit:contain}
+.souvenir-final.complet span{border-color:#ffcb48;box-shadow:0 0 15px #fff3ad}
+.duo .copain:before{content:"";position:absolute;top:2%;left:35%;width:30%;height:17%;background:radial-gradient(ellipse 9% 36% at 20% 46%,#432e52 90%,transparent),radial-gradient(ellipse 9% 36% at 80% 46%,#432e52 90%,transparent);transition:translate .2s}
+.duo .copain:first-child:before{translate:8% 0}
+.duo .copain:last-child:before{translate:-8% 0}
+.duo .copain.tire:before{translate:0 0}
+.duo .copain{border:3px solid #ffd290}
+.duo .copain:last-child{border-color:#97dacc}
+.duo .copain.tire{box-shadow:0 0 18px 6px #fff6ae}
+.brise{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:var(--vie,0);transition:opacity 1s;z-index:1}
+.brise i{position:absolute;width:7px;height:7px;background:#ffe48b;border-radius:90% 5%;box-shadow:0 0 7px white}
+[data-l="1"] .brise i{border-radius:50%;background:white}
+[data-l="2"] .brise i{background:#f298aa}
+[data-l="3"] .brise i{top:48%!important;width:26px;height:2px;background:#fff}
+.brise b{position:absolute;width:34px;height:16px;left:-42px}
+.brise b:after,.brise b:before{content:"";position:absolute;width:52%;height:100%;border-radius:50%;border-top:3px solid #534976;transform-origin:right center;rotate:26deg;animation:battement .95s infinite alternate}
+.brise b:after{right:0;transform-origin:left center;rotate:-26deg;animation-direction:alternate-reverse}
+.terre.vue .brise b{animation-name:migration;animation-duration:26s;animation-iteration-count:infinite;animation-timing-function:linear}
+.terre.vue .brise i{animation-name:petale;animation-iteration-count:infinite}
+.terre.vue[data-l="3"] .brise i{animation-name:ecume}
+@keyframes battement{to{rotate:-19deg}}
+@keyframes migration{50%{transform:translate(55vw,-7vh)}100%{transform:translate(max(200vw,180vh),0)}}
+@keyframes petale{0%{opacity:0;transform:translate(-22px,-12vh)}28%,72%{opacity:.94}100%{opacity:0;transform:translate(54px,19vh) rotate(195deg)}}
+@keyframes ecume{0%,100%{opacity:0}50%{opacity:.84;translate:24px 12px}}
+.terre .perso.coucou img{transform-origin:center bottom;animation:salut .8s}
+.accueil #carnet svg{width:88%;height:88%}
+@media(max-width:540px){.accueil .haut h1{white-space:normal!important;text-align:center;max-width:11em;font-size:clamp(12px,3.55vw,16px)!important;line-height:1.04;padding:6px 8px!important}.accueil .haut .rond{flex:none;width:44px;height:44px;padding:3px}.accueil .haut{gap:5px}}
+@media(max-width:359px){.accueil .haut h1{display:none}.accueil .haut{justify-content:space-around}}
+.recueil{height:100%;display:flex;flex-direction:column;align-items:center;background:url(atelier/lecture.webp) center/cover;padding:max(14px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
+@media(orientation:portrait){.recueil{background-image:url(atelier/lecture-m.webp)}}
+.recueil header,.recueil main{width:min(940px,100%)}
+.recueil header{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px}
+.recueil h1{font-size:clamp(1.25rem,6vw,2.1rem);text-shadow:0 2px white}
+.recueil header b{background:#ffedaf;color:#7a400c;border-radius:20px;padding:7px 12px}
+.recueil main{height:auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-radius:23px;background:#fff9eafb;box-shadow:inset 0 0 0 2px white,0 4px #e7c696,0 8px #fff0cc,0 11px #ad7241,0 14px 26px #53311638}
+.collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px,44%),1fr));gap:14px;padding:20px 14px}
+.collection button,.page-mot .portrait,.mot-carnet button{background:transparent;padding:0}
+.collection button{position:relative;display:grid;place-items:center;background:white;border-radius:16px;box-shadow:0 3px 6px #7f522428;padding:9px}
+.collection button i{position:absolute;right:8px;top:2px;color:#ce7204;font-style:normal}
+.collection button span,.page-mot .portrait{display:grid;place-items:center;width:100%;height:clamp(78px,15vh,145px);font-size:60px}
+.collection .vignette,.page-mot .vignette{height:100%;width:100%;object-fit:contain;min-height:0}
+.collection button b{font-size:clamp(16px,4.7vw,23px)}
+.page-mot,.vide-livre{display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;padding:18px}
+.vide-livre img{width:90px}
+.page-mot .portrait{height:clamp(80px,26vh,206px)}
+.retour-liste{align-self:flex-start}
+.mot-carnet,.jeu-carnet{display:flex;justify-content:center;align-items:center;gap:5px}
+.mot-carnet button,.jeu-carnet .tuile-mot{font-size:clamp(21px,7vw,48px);min-height:44px;min-width:36px;border-radius:12px;padding:2px}
+.jeu-carnet{min-height:76px}
+.jeu-carnet .tuile-mot{padding:7px 10px;background:#ffdea3;box-shadow:0 4px #c98843}
+.jeu-carnet .tuile-mot:disabled{opacity:.18}
+.mot-carnet button.pose{background:#b4edcf}
+.mot-carnet button.indice{background:#ffdc88}
+#sons-parents input[type=search]{font:inherit;width:100%;padding:10px;border:1px solid #b2a1b0;border-radius:10px}
+#sons-parents>div{max-height:42vh;overflow-y:auto}
+#sons-parents>div>div{display:flex;justify-content:space-between;align-items:center;gap:5px;border-bottom:1px solid #ded5c8;padding:5px}
+#sons-parents button{min-height:44px;text-align:left;background:#f6eee1;font-size:16px;padding:8px}
+#sons-parents button+button{flex:none}
+#sons-parents button[aria-pressed=true]{background:#ffd278}
+@media(prefers-reduced-motion:reduce){.brise{display:none}.guide,.regard,.voix-guide,.heroine,.coucou img{animation:none!important}}
+
+#app:has(.recueil){padding:0}
+.terre[data-l="0"]{--fond-papier:url(papier/vallee.webp)}
+.terre[data-l="1"]{--fond-papier:url(papier/paysage.webp)}
+.terre[data-l="2"]{--fond-papier:url(papier/prairie.webp)}
+.terre[data-l="3"]{--fond-papier:url(papier/rivage.webp)}
+.terre .lointain::before{inset:0;background:var(--fond-papier) center/100% 100%}
+.terre .sol-r{opacity:calc(var(--vie,0)*.47);mask-image:linear-gradient(transparent,#000 38%)}
+.terre .perso.chez-lui.coucou img{animation:salut .8s}
+.accueil .haut #carnet{padding:5px}
+.accueil .haut #carnet svg{margin:auto;width:100%;height:100%}

@@ -176,7 +176,7 @@ function ciel(vers) {
       <i class="poussiere" aria-hidden="true"></i><div class="etoiles"><svg class="figure" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${c.dessin}" pathLength="1"/></svg>
       ${c.lettres.map(l => `<button class="lettre-ciel e${avant(l)} ${VOYELLES.includes(l) ? 'voyelle' : 'consonne'} ${cielOuvert(i) ? '' : 'loin'} ${!nait && suite?.[1] === l ? 'ici' : ''}" data-l="${l}" style="left:${c.places[l][0]}%;top:${c.places[l][1]}%" aria-label="La lettre ${l}">${etoileLettre(l, avant(l))}${lue(l) && l !== neS ? medaille(l) : ''}</button>`).join('')}${i && brille(CIEL[0]) && c.lettres.some(l => avant(l) === 3) ? [...INVITEES].map((l, k) => `<button class="lettre-ciel voyelle e3 invitee" data-l="${l}" style="--k:${k};--r:${k % 3};--c:${k < 3 ? 0 : 1}" aria-label="La lettre ${l}">${etoileLettre(l, 3)}</button>`).join('') : ''}</div>
       <div class="jardin-ciel"></div>${c.conte && fini(c) ? `<button class="noeud livre livre-ciel ${etat.faits[c.conte.id] ? 'fait' : 'ici'}" aria-label="L'histoire">${LIVRE}</button>` : ''}${c.mots.length && brille(c) && syllabesLues(c) && !neL && !neS ? `<button class="noeud livre livre-ciel mots-ciel ${motsLus(c) ? 'fait' : 'ici'}" aria-label="Les mots">${BLOCS}</button>` : ''}</section>`).join('')}</div>
-    <div class="haut"><h1>Le ciel des lettres</h1><button class="rond" id="royaumes" aria-label="Les royaumes">${CHATEAU}</button><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
+    <div class="haut"><h1>Le ciel des lettres</h1><button class="rond" id="royaumes" aria-label="Les royaumes">${CHATEAU}</button>${Vie.entree}<button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
     <button class="rond fleche-c gauche" aria-label="Constellation précédente">${SUITE}</button><button class="rond fleche-c droite" aria-label="Constellation suivante">${SUITE}</button>
     ${nait ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
   const $ = s => app.querySelector(s), voute = $('.voute'), pages = [...app.querySelectorAll('.page-ciel')], vivant = () => moi === partie;
@@ -190,7 +190,7 @@ function ciel(vers) {
   let large = voute.clientWidth, vue = ici; voute.addEventListener('scrollend', () => { vue = page(); });
   new ResizeObserver(() => { if (vivant() && large !== voute.clientWidth) { large = voute.clientWidth; aller(vue, false); } }).observe(voute);
   $('.fleche-c.gauche').onclick = () => aller(page() - 1); $('.fleche-c.droite').onclick = () => aller(page() + 1);
-  $('#parents').onclick = garde; $('#malle').onclick = malle;
+  $('#carnet').onclick = Vie.carnet; $('#parents').onclick = garde; $('#malle').onclick = malle;
   $('#royaumes').onclick = () => { etat.lieu = 'royaumes'; garder(); accueil(); };
   app.querySelectorAll('.livre-ciel').forEach(b => b.onclick = () => {
     const c = CIEL[+b.closest('.page-ciel').dataset.c]; taire();

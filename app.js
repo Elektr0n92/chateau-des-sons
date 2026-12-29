@@ -9,10 +9,11 @@ const ICONES = {
 };
 ICONES.robe = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 2h2q2 3 4 0h2l1 6-2 3 5 11H4L9 11 7 8Z"/></svg>';
 ICONES.cadenas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 28; // le même numéro que dans sw.js
+const VERSION = 29; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -139,7 +140,7 @@ function synthese(texte, vitesse) {
 async function dire(texte, vitesse = 0.8) {
   taire(); if (ctx) reveillerSon();
   const tour = taire.tour = (taire.tour || 0) + 1;
-  micro.sourd = true; document.body.classList.add('parle');
+  micro.sourd = true; document.body.classList.toggle('bruitage',String(texte).startsWith('bruit:')); document.body.classList.add('parle');
   try {
     const disponible = voix.has(texte) || SONS[texte];
     if (disponible && (app.querySelector('.conte, .bibliotheque') || ctx?.state !== 'running')) {
@@ -268,7 +269,7 @@ function malle(parler = true) {
   partie++;
   const n = nbCadeaux(), t = { ...DEPART, ...etat.tenue };
   const tous = [...Object.entries(DEPART).map(c => ({ c, ouvert: true })), ...CADEAUX.map((c, i) => ({ c, ouvert: i < n }))];
-  app.innerHTML = `<div class="malle-ecran"><svg class="heroine" viewBox="0 0 200 240" aria-hidden="true"><use href="#princesse"/></svg>
+  app.innerHTML = `<div class="malle-ecran"><svg class="heroine" viewBox="0 0 200 240" aria-hidden="true">${visage}</svg>
     <div class="tiroirs">${Object.keys(NOMS).map(type => `<div class="tiroir"><span>${NOMS[type]}</span><div>${tous.filter(x => x.c[0] === type).map(({ c, ouvert }) => {
       const mis = type === 'plus' ? (t.plus || []).includes(c[1]) : t[type] === c[1];
       return `<button data-c="${c.join('|')}" class="${mis ? 'mis' : ''}" ${ouvert ? '' : 'disabled'} aria-pressed="${mis}" aria-label="${NOMS[type]}${ouvert ? '' : ', à gagner'}" style="${type === 'plus' || !ouvert ? '' : 'background:' + c[1]}">${!ouvert ? ICONES.cadenas : type === 'plus' ? DESSINS[c[1]] : ''}</button>`;
@@ -284,7 +285,7 @@ async function jouer(etape, apercu = false) {
   app.innerHTML = `<div class="partie">
     <div class="haut"><button class="sortie" aria-label="Quitter (rester appuyé)">${ICONES.maison}</button><div class="points"></div></div>
     <div class="plateau"></div>
-    <div class="pied"><svg class="guide" aria-hidden="true"><use href="#princesse"/></svg><div class="bulle"><p class="parole" aria-live="polite"></p><button class="redire" aria-label="Réécouter la princesse">${ICONES.son}</button></div><div class="actions"></div></div>
+    <div class="pied"><svg class="guide" viewBox="0 0 200 240" aria-hidden="true">${visage}</svg><div class="bulle"><p class="parole" aria-live="polite"></p><button class="redire" aria-label="Réécouter la princesse">${ICONES.son}</button></div><div class="actions"></div></div>
   </div>`;
   const $ = s => app.querySelector(s);
 
@@ -337,7 +338,7 @@ async function jouer(etape, apercu = false) {
 async function recompense(verifie, cadeau, premiere) {
   const moi = ++partie; fermerMicro(); carillon([523, 659, 784, 1047]);
   if (cadeau && !(cadeau[0] === 'plus' && etat.tenue.plus?.includes(cadeau[1]))) mettre(cadeau);
-  app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240"><use href="#princesse"/></svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2>
+  app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240">${visage}</svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2>
     ${cadeau ? `<p>Nouveau cadeau : ${NOMS[cadeau[0]].toLowerCase()} !</p>` : ''}<div><button class="gros">Mon royaume</button> ${cadeau ? '<button class="gros clair">Habiller</button>' : ''}</div></div>`;
   app.querySelector('.gros').onclick = accueil;
   if (cadeau) app.querySelector('.clair').onclick = malle;
@@ -430,7 +431,7 @@ function creerLecteur(j, zone, montrer) {
     const morceaux = [...(g.art ? [g.art] : []), ...MOTS[mot].syl.map((_, i) => sonSyl(mot, i))];
     // « voile » se dit en entier : tout le mot s'allume avec le modèle.
     const allumer = i => { if (i === morceaux.length - 1 && morceaux[i] === mot) syl.forEach((x, k) => x.classList.toggle('active', !(g.art && k === 0))); };
-    const conter = async () => { await montrer(mot); j.montrer(g.suite); await j.dire(g.suite, .9); };
+    const conter = async () => { await montrer(mot); j.encore = [g.suite]; j.montrer(g.suite); await j.dire(g.suite, .9); };
     let syl = dessiner(mot, aide);
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
@@ -460,7 +461,7 @@ function creerLecteur(j, zone, montrer) {
         r = await verifier(mot);
       }
       if (r === 'bon') {
-        acquis(mot); carillon(); etincelles();
+        Vie.souvenir(mot,true); acquis(mot); carillon(); etincelles();
         if (g.suite) await conter(); else { await montrer(mot); await j.consigne('bienLu'); }
         return 'bon';
       }
@@ -611,6 +612,7 @@ const JEUX = {
     const lire = pas.some(p => !p.lettre) && creerLecteur(j, carte, apparaitre);
     const raconter = async t => { j.encore = [t]; j.montrer(t); await j.dire(t, .9); };
     carte.classList.add('cachee');
+    Vie.nature(scene,decor);
     await raconter(debut);
     if (decor === 'plaine') await Plaine.soleil(scene, j, raconter);
     let reconnus = 0;
@@ -625,6 +627,7 @@ const JEUX = {
         if (await choisirLettre(j, carte, p)) reconnus++;
         await apparaitre(p.mot); await raconter(p.suite);
       } else if (await lire(p.mot, p.aide || 'couleur', p) === 'bon') reconnus++;
+      if(!p.lettre) Vie.souvenir(p.mot);
       carte.classList.add('cachee');
       if (p.geste) {
         const fait = gesteConte(scene, p.geste);
@@ -640,9 +643,11 @@ const JEUX = {
     if (decor === 'plaine') await Plaine.etoiles(scene, j, raconter);
     j.plateau.classList.add('finale'); // la scène prend toute la place
     await raconter(fin);
+    const souvenirFinal = Vie.final(scene,decor);
+    j.encore = [PHRASES.toucheAmis];
     scene.querySelectorAll('.perso').forEach(e => {
       e.disabled = false;
-      e.onclick = x => { x.stopPropagation(); animer(e, 'saute', 700); animer(e, 'joue', 1600); bruit(e.dataset.mot); };
+      e.onclick = x => { x.stopPropagation(); animer(e, 'saute', 700); animer(e, 'joue', 1600); souvenirFinal(e); bruit(e.dataset.mot); };
     });
     j.consigne('toucheAmis').catch(() => {});
     await j.attendre(clic(bouton(j.actions, 'Fin', 'gros')));
@@ -678,9 +683,11 @@ const JEUX = {
       if (n === 0) j.consigne('fusion').catch(() => {});
       else j.montrer(PHRASES.fusion);
       await j.attendre(reunis);
-      carillon(); etincelles();
+      await Vie.joindre(g,d,j);
+      carillon();
       const son = simple ? '' : lecon().son;
       j.plateau.innerHTML = `<div class="reuni">${simple || lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
+      Vie.gerbe(j.plateau.querySelector('.reuni'));
       // Deux exercices d'une même leçon peuvent commencer par des syllabes différentes.
       const annonce = 'copains-' + tout;
       if (n === 0 && !simple && PHRASES[annonce]) await j.consigne(annonce);
@@ -754,7 +761,7 @@ const JEUX = {
         j.plateau.querySelector('.zone').innerHTML = dessinerMot(q.m, 'bloc');
         await j.consigne('aide');
       }, async () => { if (premiere) { premiere = false; await j.consigne('images'); } }, dessinerMot(q.m, 'aucune'));
-      if (juste) acquis(q.m);
+      if (juste) { acquis(q.m); Vie.souvenir(q.m); }
       await j.dire(q.m, .75);
       if (!juste && !q.repris) file.push({ m: q.m, repris: true }); else fait++;
       j.points(fait, fait + file.length);
@@ -966,12 +973,18 @@ async function parents() {
       ${ecoutes().length ? `<details><summary>Les derniers mots écoutés</summary>${ecoutes().reverse().map(([m, v, q]) => `<p><b>${m}</b> : ${v}${q ? ` (entendu : ${q})` : ''}</p>`).join('')}</details>` : ''}`
       : `<p>Le jeu peut écouter le mot entier et vérifier qu'il est bien lu. L'écoute s'installe une seule fois (${Ecoute.poids} Mo, en Wi-Fi), puis marche sans Internet. Sa voix reste sur l'appareil.</p>
       <p><button class="petit" id="installer">Installer l'écoute</button> <span id="resultat" role="status"></span></p>`}</section>
+    <section><h2>Histoires et voix</h2><label><input id="nature" type="checkbox" ${etat.nature!==false?'checked':''}> Sons de la nature entre les répliques</label>
+      <details id="sons-parents"><summary>Écouter les voix · ${etat.aRevoir?.length||0} à vérifier</summary>
+      <p>Les repères restent sur cet appareil. Une voix enregistrée par un parent est prioritaire.</p>
+      <input type="search" placeholder="Chercher un mot ou une phrase" aria-label="Chercher une voix">
+      <label><input type="checkbox" id="notes"> Mes voix à vérifier</label><div></div></details></section>
     <section><h2>Ta voix dans le jeu</h2><p>Enregistre les sons toi-même : ils remplacent la voix du jeu. Pour les consonnes, tiens le son (« mmm », pas « ème »). Tout reste sur cet appareil.</p>
       <details><summary>Les lettres</summary>${LETTRES.map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>
       ${LECONS.map(l => `<details><summary>${l.titre || `Château « ${l.son} »`}</summary>${aEnregistrer(l).map(s => `<div class="ligne" data-s="${s}"><b>${s}</b><button class="petit ecouter">Écouter</button><button class="petit prendre">${voix.has(s) ? 'Refaire' : 'Enregistrer'}</button><button class="petit oter" ${voix.has(s) ? '' : 'hidden'}>Ôter</button></div>`).join('')}</details>`).join('')}</section>
     <p class="version">Version ${VERSION}</p></div>`;
   const $ = s => app.querySelector(s);
-  $('#retour').onclick = () => { enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
+  $('#retour').onclick = () => { taire(); enregistreur?.stop(); Ecoute.arret?.(); accueil(); };
+  Vie.parents();
   $('#niveau').onclick = niveaux;
   $('#toutOuvert').onchange = e => { etat.toutOuvert = e.target.checked; garder(); };
   $('#muettes').onchange = e => { etat.muettes = e.target.checked; garder(); };
@@ -999,7 +1012,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {

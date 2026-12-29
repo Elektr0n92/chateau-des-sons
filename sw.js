@@ -1,9 +1,9 @@
 // Jeu hors ligne. Changer les deux numéros (et VERSION dans app.js) à chaque mise à jour des fichiers.
-importScripts('sons.js?v=28'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
-const CACHE = 'chateau-28';
+importScripts('sons.js?v=29'); // liste des voix (deux textes peuvent partager un fichier : addAll refuse les doublons)
+const CACHE = 'chateau-29';
 const VOIX = [...new Set(Object.values(SONS))].map(f => 'sons/' + f);
 const FICHIERS = ['sons.js', './', 'index.html', 'style.css', 'lecon.js', 'persos.js', 'plaine.css', 'plaine.js',
-  'atelier.css',
+  'atelier.css', 'vie.css', 'vie.js',
   'atelier/avion.webp', 'atelier/ballon.webp', 'atelier/bouche.webp', 'atelier/buisson.webp', 'atelier/cabane.webp',
   'atelier/caribou.webp', 'atelier/chateau.webp', 'atelier/ciel-m.webp', 'atelier/ciel.webp', 'atelier/coq.webp',
   'atelier/cour-m.webp', 'atelier/cour.webp', 'atelier/cygne.webp', 'atelier/dauphin.webp', 'atelier/douche.webp',

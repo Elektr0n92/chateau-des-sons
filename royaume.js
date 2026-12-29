@@ -119,7 +119,7 @@ function poserObjet(terre, [nom, phrase, places], neuf) {
   places.forEach(([x, y, t], n) => {
     const e = document.createElement('div'); e.className = `objet o-${nom} ${neuf ? 'nait' : ''}`; e.setAttribute('aria-hidden', 'true');
     e.style.cssText = `left:${x}%;bottom:${100 - y}%;--t:${t};z-index:${nom === 'arc' ? 1 : nom === 'lac' || nom === 'mare' ? 10 : Math.round(y)};--retard:${n * .25}s`;
-    e.innerHTML = (nom !== 'ballon' && vignette(nom)) || `<svg viewBox="0 0 200 200">${DECORS[nom]}</svg>`; terre.append(e);
+    e.innerHTML = (nom !== 'ballon' && vignette(({sapins:'sapin',maison:'cabane'})[nom] || nom)) || `<svg viewBox="0 0 200 200">${DECORS[nom]}</svg>`; terre.append(e);
   });
 }
 // Un personnage de l'histoire venu habiter ici. Le toucher le fait bouger, et montre son mot en syllabes.
@@ -132,6 +132,8 @@ function poserAmi(terre, mot, places, neuf) {
     if (mot === 'étoile') e.classList.add('allume');
     e.onclick = async () => {
       animer(e, 'joue', 1600); animer(e, 'saute', 700);
+      const voisin = [...terre.querySelectorAll('.perso')].filter(o=>o!==e).sort((a,b)=>Math.abs(+a.dataset.x-x)-Math.abs(+b.dataset.x-x))[0];
+      if(voisin) setTimeout(()=>{if(voisin.isConnected)animer(voisin,'coucou',850)},380);
       terre.querySelector('.etiquette')?.remove();
       const m = document.createElement('div'); m.className = 'etiquette' + (y > 84 ? ' devant' : ''); m.innerHTML = dessinerSyllabes(mot, 'couleur');
       m.style.cssText = `left:${Math.min(88, Math.max(12, x))}%;bottom:calc(${100 - y}% + var(--u) * ${t} + 8px)`; terre.append(m); setTimeout(() => m.remove(), 2600);
@@ -166,7 +168,7 @@ function accueil() {
       ${!neuf && i === ou ? `<button class="heroine" style="left:${suite === conte ? 86 : 15}%" aria-label="Écouter la princesse">${PRINCESSE}</button>` : ''}
       ${libre(i) ? '' : `<button class="brume" data-brume="${i}" aria-label="Un royaume dans la brume"><b>?</b></button>`}</section>`;
   }).join('')}</div>
-    <div class="haut"><h1>Le château des sons</h1><button class="rond vers-ciel ${etat.cielVu ? '' : 'appel'}" id="ciel" aria-label="Le ciel des lettres">${ETOILE}</button><button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
+    <div class="haut"><h1>Le château des sons</h1><button class="rond vers-ciel ${etat.cielVu ? '' : 'appel'}" id="ciel" aria-label="Le ciel des lettres">${ETOILE}</button>${Vie.entree}<button class="rond" id="malle" aria-label="Habiller la princesse">${PRINCESSE}</button><button class="discret" id="parents">Parents</button></div>
     ${neuf ? '' : `<button class="gros jouer" id="jouer">${SUITE}<span>Jouer</span></button>`}</div>`;
   const $ = s => app.querySelector(s), monde = $('.monde'), terres = [...app.querySelectorAll('.terre')];
   terres.forEach((t, i) => {
@@ -179,13 +181,14 @@ function accueil() {
     vie(t, n); if (n === 8) poserChateau(t, i);
   });
   // Seul le royaume à l'écran est dessiné : iPhone et iPad ferment une page trop lourde.
+  terres.forEach(Vie.paysage);
   const oeil = new IntersectionObserver(l => l.forEach(x => x.target.classList.toggle('vue', x.isIntersecting)), { root: monde, rootMargin: '0px -2px' });
   terres.forEach(t => oeil.observe(t)); terres[ici].classList.add('vue');
   const montrer = (i, doux) => monde.scrollTo({ left: terres[i].offsetLeft + (i === ou && suite.jeu === 'conte' && !neuf ? terres[i].offsetWidth - monde.clientWidth : 0), behavior: doux ? 'smooth' : 'instant' });
   let large = monde.clientWidth; montrer(ici);
   new ResizeObserver(() => { if (moi !== partie || large === monde.clientWidth) return; large = monde.clientWidth; const b = $('.lumiere'); b ? b.scrollIntoView({ inline: 'center' }) : montrer(ici); }).observe(monde); // appareil tourné
 
-  $('#parents').onclick = garde; $('#malle').onclick = malle; $('#ciel').onclick = () => { etat.lieu = 'ciel'; garder(); ciel(); };
+  $('#carnet').onclick = Vie.carnet; $('#parents').onclick = garde; $('#malle').onclick = malle; $('#ciel').onclick = () => { etat.lieu = 'ciel'; garder(); ciel(); };
   if ($('#jouer')) $('#jouer').onclick = () => lancer(ou, suite);
   const bonjour = () => dire(TOUTES.some(reussie) ? PHRASES.bonjour : PHRASES.vide, .95);
   if ($('.heroine')) $('.heroine').onclick = bonjour;
