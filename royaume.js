@@ -190,6 +190,7 @@ function accueil() {
 
   $('#carnet').onclick = Vie.carnet; $('#parents').onclick = garde; $('#malle').onclick = malle; $('#ciel').onclick = () => { etat.lieu = 'ciel'; garder(); ciel(); };
   if ($('#jouer')) $('#jouer').onclick = () => lancer(ou, suite);
+  if ($('#jouer')) Etoiles.carte();
   const bonjour = () => dire(TOUTES.some(reussie) ? PHRASES.bonjour : PHRASES.vide, .95);
   if ($('.heroine')) $('.heroine').onclick = bonjour;
   app.querySelectorAll('[data-son]').forEach(b => b.onclick = () => portes(+b.dataset.son));

@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 31; // le même numéro que dans sw.js
+const VERSION = 32; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -574,6 +574,7 @@ function gesteConte(scene, g) {
 async function bruit(mot) { if (SONS['bruit:' + mot]) await dire('bruit:' + mot); else carillon([523, 784, 1047]); }
 
 const JEUX = {
+  etoiles:Etoiles.tour, albumRoi:Etoiles.livre,
   ...JEUX_LETTRES,
   async karaoke(j, { mots }) {
     j.points(0, mots.length);
@@ -743,9 +744,10 @@ const JEUX = {
       const q = file.shift(), cible = q.s[0];
       encore.onclick = () => dire(cible, .7);
       const juste = await choisir(j, melange(q.s), x => x === cible, x => x, async (faux) => {
-        rate(cible); await j.dire(faux, .7); await j.consigne('encore'); await j.dire(cible, .7);
+        if (!q.repris) rate(cible); await j.dire(faux, .7); await j.consigne('encore'); await j.dire(cible, .7);
       }, () => j.dire(cible, .7));
       await j.dire(cible, .7);
+      if (juste && !q.repris) acquis(cible);
       if (!juste && !q.repris) file.push({ s: q.s, repris: true }); else fait++;
       j.points(fait, fait + file.length);
       await j.pause(500);
@@ -971,6 +973,7 @@ async function parents() {
       <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
+      ${Etoiles.bilan()}
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
@@ -1019,7 +1022,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {
@@ -1060,4 +1063,8 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-if (!Theatre.accueil(location.hash.slice(1))) demarrer();
+if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
+  const livre=location.hash==='#cadeau-du-roi';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=32#histoires">Toutes les histoires</a></section>';
+  app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
+} else if (!Theatre.accueil(location.hash.slice(1))) demarrer();

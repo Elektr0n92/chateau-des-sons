@@ -2,11 +2,27 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const lire=f=>fs.readFileSync(f,'utf8');
 const env=vm.createContext({console,assert,existe:fs.existsSync});
-for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','theatre','vie'])
+for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','theatre','vie','etoiles'])
   vm.runInContext(lire(f+'.js'),env,{filename:f+'.js'});
 const app=lire('app.js');
 vm.runInContext(app.slice(app.indexOf('const sonner ='),app.indexOf('const NIVEAUX')).split('function niveaux')[0],env);
 vm.runInContext('('+controle.toString()+')()',env);
+vm.runInContext(`
+  const etat={faits:{},rates:{},revisions:{}},melange=t=>[...t],garder=()=>{};
+  const acquis=m=>{},rate=m=>{etat.rates[m]=1};
+  assert.equal(Etoiles.serie().length,0);
+  const premier=LECONS[0].etapes.find(e=>e.jeu==='images');
+  etat.faits[premier.id]=1;
+  assert(Etoiles.serie().every(q=>premier.mots.includes(q.nom)));
+  for(const l of LECONS)for(const e of l.etapes)etat.faits[e.id]=1;
+  const question=Etoiles.reserve().find(q=>q.nom==='chapeau');
+  Etoiles.compter(question,false);
+  assert.equal(Etoiles.serie()[0].nom,'chapeau');
+  assert.equal(etat.revisions.chapeau.palier,0);
+  Etoiles.compter(question,true);
+  assert.equal(etat.revisions.chapeau.palier,1);
+  assert.equal(Etoiles.serie().length,5);
+`,env);
 function controle(){
  const manques=new Set(),ids=new Set(),expositions=new Set();
  const voix=t=>{if(t&&!SONS[t])manques.add(t)};
@@ -99,6 +115,19 @@ function controle(){
    const lu=t=>suivre(t.split(' ').map(mot=>({mot,sur:1,duree:.6})),m).fini;
    assert(grammaire(m).includes(m));assert(lu(m)&&lu(bon)&&!lu(mauvais),m);
  }
- console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length,'histoires');
+ console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length,'histoires guidées et un livre autonome');
  assert.deepEqual([...manques],[]);
+ for(const [phrase,a,b,c,fond] of Etoiles.pages){
+   assert(existe('papier/'+fond+'.webp'));
+   assert.equal(new Set([a,b,c]).size,3);
+   for(const m of phrase.toLowerCase().replace('.','').split(' '))assert(SONS[m],m);
+   for(const duo of [a,b,c])assert.equal((illustrerPhrase(duo).match(/<img/g)||[]).length,2,duo);
+   assert(a.split('|').every(m=>phrase.toLowerCase().includes(m)));
+ }
+ for(const q of Etoiles.reserve(true)){
+   assert(SONS[q.nom],q.nom);
+   assert(new Set(q.options).size>=3,q.nom);
+   if(q.type==='images')for(const m of q.options)assert(imageDe(m),m);
+ }
+
 }
