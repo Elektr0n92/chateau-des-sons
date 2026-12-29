@@ -1,0 +1,99 @@
+// Lancer avec node verifier.cjs depuis le dossier du jeu.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const lire=f=>fs.readFileSync(f,'utf8');
+const env=vm.createContext({console,assert,existe:fs.existsSync});
+for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','suites','theatre','vie'])
+  vm.runInContext(lire(f+'.js'),env,{filename:f+'.js'});
+const app=lire('app.js');
+vm.runInContext(app.slice(app.indexOf('const sonner ='),app.indexOf('const NIVEAUX')).split('function niveaux')[0],env);
+vm.runInContext('('+controle.toString()+')()',env);
+function controle(){
+ const manques=new Set(),ids=new Set(),expositions=new Set();
+ const voix=t=>{if(t&&!SONS[t])manques.add(t)};
+ const connu=m=>{assert(MOTS[m],m);voix(m);assert.equal(MOTS[m].syl.flat().map(g=>g.replace('_','')).join(''),m)};
+ function lecture(m){
+   connu(m);
+   for(const s of MOTS[m].syl){
+     voix(s.map(g=>g.replace('_','')).join(''));
+     for(const g of s)assert(g.startsWith('_')||expositions.has(g),m+' utilise '+g);
+   }
+ }
+ function livre(e){
+   voix(e.debut);voix(e.fin);
+   for(const p of e.pas){
+     connu(p.mot);if(!p.lettre)lecture(p.mot);
+     for(const t of [p.dit,p.suite,p.art,p.geste?.dit,p.geste?.puis])voix(t);
+     if(p.parmi)assert(p.parmi.includes(p.lettre));
+   }
+ }
+ Object.values(PHRASES).forEach(voix);
+ for(const f of Object.values(SONS))assert(existe('sons/'+f),f);
+ for(const l of LETTRES){const a=LETTRE[l];voix(a.ami);if(l!=='h')voix(l);for(const mots of a.mots||[])mots.forEach(voix)}
+ let ciel=0;
+ const prets=new Set();
+ for(const c of CIEL){
+  for(const l of c.lettres){
+    prets.add(l);assert.equal(c.etapes[l].length,3);assert(TRACES[l],l);
+    for(const e of c.etapes[l]){
+      ciel++;
+      for(const [jeu,o] of e.parts){
+        assert(JEUX_LETTRES[jeu]||jeu==='oreille',jeu);
+        if(jeu==='oreille')o.series.flat().forEach(voix);
+        if(jeu==='debut')for(const [lettre,cible] of o.series)assert(cible.includes(lettre)||['i île','f éléphant'].includes(lettre+' '+cible),cible);
+      }
+    }
+  }
+  for(const e of [...Object.values(c.syllabes),...c.mots]){
+    ciel++;
+    for(const [jeu,o] of e.parts){
+      if(jeu==='oreille')o.series.flat().forEach(voix);
+      if(jeu==='fusion')for(const [a,b,r] of o.paires){assert.equal(a+b,r);[a,b,r].forEach(voix)}
+      if(jeu==='karaoke')for(const [m,,options] of o.mots){
+        connu(m);voix(options?.art);
+        for(const s of MOTS[m].syl){
+          voix(s.map(g=>g.replace('_','')).join(''));
+          for(const g of s)assert(g.startsWith('_')||prets.has(g),e.id+' utilise '+g);
+        }
+      }
+    }
+  }
+ }
+ console.log(ciel,'étapes du ciel hors histoire');
+ assert.equal(LECONS.length,ROYAUMES.length);
+ let fusions=0,phrases=0;
+ LECONS.forEach((l,i)=>{
+   assert.equal(l.etapes.length,8);
+   assert.equal(ROYAUMES[i].objets.length,7);
+   ROYAUMES[i].objets.forEach(o=>voix(o[1]));
+   for(const c of CIEL.slice(0,i===0?2:4))for(const lettre of c.lettres)expositions.add(lettre);
+   for(const e of l.etapes){
+    assert(!ids.has(e.id));ids.add(e.id);
+    for(const [a,b,r] of e.paires||[]){
+      assert.equal(a+b,r);[a,b,r].forEach(voix);fusions++;
+      if(r===l.son)expositions.add(r);
+      if(a==='ll')expositions.add(a);
+    }
+    if(e.jeu==='fusion'){
+      const r=e.paires[0][2], annonce=PHRASES['copains-'+r];assert(annonce&&annonce.endsWith(r+' !'),r);
+    }
+    if(e.jeu==='chasse')for(const m of e.mots){connu(m);assert(MOTS[m].syl.flat().includes(l.son))}
+    if(e.jeu==='karaoke')for(const [m] of e.mots)lecture(m);
+    if(e.jeu==='images')e.mots.forEach(lecture);
+    if(e.jeu==='oreille')e.series.flat().forEach(voix);
+    if(e.jeu==='phrases')for(const [p,...choix] of e.phrases){
+      phrases++;assert.equal(new Set(choix).size,3);
+      voix(p);for(const mot of p.toLowerCase().replace('.','').split(' ')){
+        if(MOTS[mot])lecture(mot);else voix(mot)
+      }
+    }
+    if(e.jeu==='conte')livre(e);
+   }
+ });
+ livre(CIEL[0].conte);Suites.livres.forEach(livre);
+ for(const [m,bon,mauvais] of [['mouton','mou ton','mou tôt'],['ballon','bas long','bas lot'],['cochon','co chon','co chaud'],['pont','pont','peau']]){
+   const lu=t=>suivre(t.split(' ').map(mot=>({mot,sur:1,duree:.6})),m).fini;
+   assert(grammaire(m).includes(m));assert(lu(m)&&lu(bon)&&!lu(mauvais),m);
+ }
+ console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length,'histoires');
+ assert.deepEqual([...manques],[]);
+}

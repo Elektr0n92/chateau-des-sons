@@ -5,7 +5,7 @@ const Theatre = (() => {
     ...Object.fromEntries(Suites.livres.map(e=>[e.decor,[e.titre,e.photo]])),
     jardin:['Le jardin des voyelles','iris'], vallee:['La rame perdue','lama'],
     plaine:['La plaine du caribou','tete'], prairie:['Le festin de la prairie','chat'],
-    rivage:['Le vœu du roi','voile']
+    rivage:['Le vœu du roi','voile'], ruisseau:['Le ballon du mouton','mouton']
   };
   const fichier = nom => 'papier/'+nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'.webp';
   const image = nom => `<img draggable="false" alt="" src="${fichier(nom)}">`;
@@ -197,7 +197,7 @@ const Theatre = (() => {
       <button class="essai-son">${ICONES.son} Tester le son</button></header>
       <div class="livres">${liste.map(couverture).join('')}</div>
       <p>Essai sans micro · La progression reste inchangée.</p>
-      ${liste.length===1?'<a href="?v=25#histoires">Toutes les histoires</a>':''}</section>`;
+      ${liste.length===1?'<a href="?v=30#histoires">Toutes les histoires</a>':''}</section>`;
     const retour=app.querySelector('a');
     if(retour)retour.onclick=e=>{e.preventDefault();location.hash='histoires';location.reload()};
     app.querySelector('.essai-son').onclick=async()=>{

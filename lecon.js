@@ -113,10 +113,10 @@ const MOTS = {
   tomate: { syl: [['t', 'o'], ['m', 'a'], ['t', '_e']], hors: true, img: '🍅' },
   pile: { syl: [['p', 'i'], ['l', '_e']], hors: true, img: '🔋' },
 
-  // Mots réservés à la chasse aux sons : ils contiennent des sons pas encore appris.
-  mouton:   { syl: [['m', 'ou'], ['t', 'on']] },
+  // Mots de chasse avant leur royaume : ils contiennent des sons pas encore appris.
+  mouton:   { syl: [['m', 'ou'], ['t', 'on']], img: '🐑', hors: true },
   boulot:   { syl: [['b', 'ou'], ['l', 'o', '_t']] },
-  cochon:   { syl: [['c', 'o'], ['ch', 'on']] },
+  cochon:   { syl: [['c', 'o'], ['ch', 'on']], img: '🐷', hors: true },
   cloche:   { syl: [['c', 'l', 'o'], ['ch', '_e']] },
   noisette: { syl: [['n', 'oi'], ['s', 'e', 'tt', '_e']] },
 };

@@ -5,8 +5,8 @@
 const EN_DECOR = { moulin: 'moulin', ruche: 'ruche', sapin: 'sapins', fontaine: 'fontaine', nuage: 'nuages', pont: 'pont', tente: 'tente', cabane: 'cabane', buisson: 'buissons' };
 const dessinDe = mot => PERSOS[mot]?.svg || DECORS[EN_DECOR[mot]] || '';
 // Le même dessin dans la leçon, la constellation et le royaume.
-const ALBUM = new Set('renard lune cygne fée serpent dauphin tigre ballon zèbre gâteau koala coq hibou kiwi taxi château moulin ruche fontaine nuage pont tente cabane buisson bouche douche moto caribou avion île usine école'.split(' '));
-const PAPIER = new Set('abeille iris éléphant orange tortue lama mare mur ami rame bijou loulou cheval vache chat mouche chou roi voiture poire voile étoile sapin doudou'.split(' '));
+const ALBUM = new Set('renard lune cygne fée serpent dauphin tigre zèbre gâteau koala coq hibou kiwi taxi château moulin ruche fontaine nuage tente cabane buisson bouche douche moto caribou avion île usine école'.split(' '));
+const PAPIER = new Set('pont mouton cochon ballon bosquet moulinon abeille iris éléphant orange tortue lama mare mur ami rame bijou loulou cheval vache chat mouche chou roi voiture poire voile étoile sapin doudou'.split(' '));
 function vignette(mot) {
   const dossier = ALBUM.has(mot) ? 'atelier' : PAPIER.has(mot) ? 'papier' : null;
   if (!dossier) return '';

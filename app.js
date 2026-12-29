@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 29; // le même numéro que dans sw.js
+const VERSION = 30; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -215,14 +215,14 @@ const sansAccent = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f
 const sonDe = t => sansAccent(t).split(/[^a-z[\]]+/).filter(Boolean).map(sonner).join('');
 // « un ch'val », comme on le dit à l'oral, est écrit « un che val ».
 // Ce que le moteur écrit pour une syllabe dite seule, mesuré sur des lectures découpées : { mot: { entendu: [de la syllabe, à la syllabe] } }
-const PAREILS = { voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0], che: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
+const PAREILS = { ballon: { long: [1, 1] }, voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0], che: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
 // Plus bref que cela, ce n'est que la première syllabe : « mo » seul était pris pour « moto ».
 // Un mot dit vite peut être aussi bref : on le croit si le moteur est sûr de lui.
 const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
 // Suit les syllabes dans ce qui a été entendu, même dites lentement, une par une, ou reprises (« lou… lou », « mo… moto »).
 // entendus : [{ mot, sur, duree, lie : enchaîné au mot d'avant, « une moto » }]. Renvoie { fini : tout le mot est lu, debut : c'est juste jusqu'ici, sur : confiance moyenne }.
 function suivre(entendus, mot) {
-  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('').replace('k', 'c')).filter(Boolean), n = syl.length;
+  const syl = MOTS[mot].syl.map(s => s.filter(g => g[0] !== '_').map(sansAccent).join('').replace('k', 'c').replace('ll','l')).filter(Boolean), n = syl.length;
   const morceaux = (k, l) => {
     const t = entendus.slice(k, k + l).map(e => e.mot).join(' '), r = [], pareil = PAREILS[mot]?.[t];
     if (pareil) r.push(pareil);
@@ -300,6 +300,7 @@ async function jouer(etape, apercu = false) {
   const vivant = v => { if (moi !== partie) throw new Quitte(); return v; };
   let dernier = '';
   const j = {
+    apercu,
     plateau: $('.plateau'), actions: $('.actions'),
     dire: async (t, v) => { vivant(); await dire(t, v); vivant(); },
     pause: async ms => { await pause(ms); vivant(); },
@@ -338,7 +339,7 @@ async function jouer(etape, apercu = false) {
 async function recompense(verifie, cadeau, premiere) {
   const moi = ++partie; fermerMicro(); carillon([523, 659, 784, 1047]);
   if (cadeau && !(cadeau[0] === 'plus' && etat.tenue.plus?.includes(cadeau[1]))) mettre(cadeau);
-  app.innerHTML = `<div class="recompense"><svg class="heroine" viewBox="0 0 200 240">${visage}</svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2>
+  app.innerHTML = `<div class="recompense">${Vie.compagnon()}<svg class="heroine" viewBox="0 0 200 240">${visage}</svg><h2>${verifie ? 'Bravo !' : 'Terminé !'}</h2>
     ${cadeau ? `<p>Nouveau cadeau : ${NOMS[cadeau[0]].toLowerCase()} !</p>` : ''}<div><button class="gros">Mon royaume</button> ${cadeau ? '<button class="gros clair">Habiller</button>' : ''}</div></div>`;
   app.querySelector('.gros').onclick = accueil;
   if (cadeau) app.querySelector('.clair').onclick = malle;
@@ -461,12 +462,12 @@ function creerLecteur(j, zone, montrer) {
         r = await verifier(mot);
       }
       if (r === 'bon') {
-        Vie.souvenir(mot,true); acquis(mot); carillon(); etincelles();
+        if(!j.apercu){ Vie.souvenir(mot,true); acquis(mot); } carillon(); etincelles();
         if (g.suite) await conter(); else { await montrer(mot); await j.consigne('bienLu'); }
         return 'bon';
       }
       if (r !== 'panne') {
-        if (r === 'autre') rate(mot); // un doute ou un silence n'est pas une faute
+        if (r === 'autre' && !j.apercu) rate(mot); // un doute ou un silence n'est pas une faute
         if (g.suite) await conter(); else { await j.consigne('compare'); await j.dire(modele, .75); await montrer(mot); }
         return 'revoir';
       }
@@ -627,7 +628,7 @@ const JEUX = {
         if (await choisirLettre(j, carte, p)) reconnus++;
         await apparaitre(p.mot); await raconter(p.suite);
       } else if (await lire(p.mot, p.aide || 'couleur', p) === 'bon') reconnus++;
-      if(!p.lettre) Vie.souvenir(p.mot);
+      if(!j.apercu && !p.lettre) Vie.souvenir(p.mot);
       carte.classList.add('cachee');
       if (p.geste) {
         const fait = gesteConte(scene, p.geste);
@@ -635,7 +636,8 @@ const JEUX = {
         await j.attendre(fait);
         if (p.geste.puis) await raconter(p.geste.puis);
       }
-      if (bonus) await Suites.jeu(scene, p.mot, j, raconter);
+      if (decor === 'ruisseau') await Ruisseau.jeu(scene,p.mot,j,raconter);
+      else if (bonus) await Suites.jeu(scene, p.mot, j, raconter);
       else if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
       j.points(n + 1, pas.length);
       await j.pause(500);
@@ -680,14 +682,17 @@ const JEUX = {
         };
         el.onclick = e => { if (e.detail === 0) res(); };
       }));
-      if (n === 0) j.consigne('fusion').catch(() => {});
+      if (a === 'll') {
+        j.montrer(PHRASES.fusion);
+        j.dire('ll', .7).catch(()=>{});
+      } else if (n === 0) j.consigne('fusion').catch(() => {});
       else j.montrer(PHRASES.fusion);
       await j.attendre(reunis);
       await Vie.joindre(g,d,j);
       carillon();
       const son = simple ? '' : lecon().son;
       j.plateau.innerHTML = `<div class="reuni">${simple || lecon().lettres ? tout : tout.replace(son, `<em>${son}</em>`)}</div>`;
-      Vie.gerbe(j.plateau.querySelector('.reuni'));
+      if (tout.length >= 4) j.plateau.querySelector('.reuni').classList.add('longue'); Vie.gerbe(j.plateau.querySelector('.reuni'));
       // Deux exercices d'une même leçon peuvent commencer par des syllabes différentes.
       const annonce = 'copains-' + tout;
       if (n === 0 && !simple && PHRASES[annonce]) await j.consigne(annonce);
@@ -748,7 +753,7 @@ const JEUX = {
 
   async images(j, { mots, parmi }) {
     // Les mots ratés récemment passent en premier.
-    const choisis = melange(mots).sort((a, b) => (etat.rates[b] || 0) - (etat.rates[a] || 0)).slice(0, 5);
+    const choisis = melange(mots).sort((a, b) => Vie.priorite(b) - Vie.priorite(a)).slice(0, 5);
     const file = choisis.map(m => ({ m, repris: false }));
     let fait = 0;
     j.points(0, file.length);
@@ -762,6 +767,7 @@ const JEUX = {
         await j.consigne('aide');
       }, async () => { if (premiere) { premiere = false; await j.consigne('images'); } }, dessinerMot(q.m, 'aucune'));
       if (juste) { acquis(q.m); Vie.souvenir(q.m); }
+      Vie.revision(q.m, juste && !q.repris);
       await j.dire(q.m, .75);
       if (!juste && !q.repris) file.push({ m: q.m, repris: true }); else fait++;
       j.points(fait, fait + file.length);
@@ -1012,7 +1018,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {

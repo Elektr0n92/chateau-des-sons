@@ -35,6 +35,18 @@ const Vie = (() => {
       const syl = MOTS[m]?.syl;
       const parties = !l && syl?.length>1 && syl.every((s,i)=>SONS[sonSyl(m,i)]);
       page.innerHTML='<div class="page-mot"><button class="petit retour-liste">‹ Mon carnet</button><button class="portrait" aria-label="Écouter le mot">'+(imageDe(m)||'✦')+'</button><div class="mot-carnet">'+(l?'<button>'+l+'</button>':dessinerSyllabes(m,'couleur'))+'</div><div class="jeu-carnet"></div></div>';
+      if ('abeille renard cygne tortue éléphant caribou loulou cheval lama vache chat mouche koala zèbre dauphin tigre coq hibou mouton cochon'.split(' ').includes(m)){
+        const choix=document.createElement('button');choix.className='petit mon-ami';
+        const actualiser=()=>{
+          choix.textContent=etat.compagnon===m?'♥ Mon compagnon':'♡ Choisir cet ami';
+          choix.setAttribute('aria-pressed',String(etat.compagnon===m));
+        };
+        choix.onclick=()=>{
+          etat.compagnon=etat.compagnon===m?null:m;garder();actualiser();
+          if(etat.compagnon){gerbe(page.querySelector('.portrait'));dire(m)}
+        };
+        actualiser();page.querySelector('.page-mot').append(choix);
+      }
       page.scrollTop=0;
       const zone=page.querySelector('.jeu-carnet'), titre=page.querySelector('.mot-carnet');
       page.querySelector('.retour-liste').onclick=()=>{liste();page.scrollTop=pos};
@@ -205,5 +217,22 @@ const Vie = (() => {
     };
   }
 
-  return {final,entree,carnet,parents,gerbe,joindre,souvenir,paysage,nature};
+  // Uniquement dans la série d'images de la leçon. Aucune attente imposée.
+  function revision(m,juste){
+    const calendrier=etat.revisions ||= {};
+    const palier=juste ? Math.min((calendrier[m]?.palier||0)+1,4) : 0;
+    calendrier[m]={palier,date:Date.now()+[0,1,3,7,14][palier]*86400000};
+    garder();
+  }
+  function priorite(m){
+    const r=etat.revisions?.[m];
+    return 4*(etat.rates[m]||0)+(!r?1:r.date<=Date.now()?2:0);
+  }
+  function compagnon(){
+    const m=etat.compagnon;
+    if(!m||!MOTS[m]||!vignette(m))return '';
+    const n=Object.keys(etat.souvenirs||{}).length;
+    return '<span class="compagnon" aria-hidden="true" style="--taille:'+(n>=12?1:n>=5?.85:.7)+'">'+vignette(m)+'</span>';
+  }
+  return {revision,priorite,final,compagnon,get entree(){return compagnon()?entree.replace(/<svg.*<\/svg>/,compagnon()):entree},carnet,parents,gerbe,joindre,souvenir,paysage,nature};
 })();

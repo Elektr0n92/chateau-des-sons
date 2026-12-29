@@ -1,0 +1,34 @@
+/* Le ruisseau */
+.terre[data-l="4"]{--fond-papier:url(papier/ruisseau.webp)}
+.terre[data-l="4"] .o-chateau img{filter:hue-rotate(135deg)}
+.ruisseau .perso[data-mot="pont"]{z-index:1;pointer-events:none}
+.ruisseau .perso[data-mot="pont"]:enabled{pointer-events:auto}
+.ruisseau .perso[data-mot="pont"]:not(.repare) img{clip-path:polygon(0 0,100% 0,100% 100%,74% 100%,74% 52%,26% 52%,26% 100%,0 100%)}
+.ruisseau .perso[data-mot="ballon"]{z-index:4;font-size:clamp(48px,min(22cqh,14cqw),110px)}
+.ruisseau .perso[data-mot="ballon"]>span{transform-origin:50% 50%}
+.ruisseau :is([data-mot="mouton"],[data-mot="cochon"]){z-index:2}
+.ruisseau :is([data-mot="mouton"],[data-mot="cochon"])>span{animation:bond-berge 1.12s both}
+.ruisseau [data-mot="cochon"]>span{animation-name:arrive-groin}
+.ruisseau .planches{position:absolute;inset:0;pointer-events:none;z-index:6}
+.planches button{pointer-events:auto;position:absolute;top:26%;left:calc(18% + var(--indice) * 25%);width:14%;min-width:44px;height:clamp(44px,11cqh,70px);background:none;padding:0}
+.planches button:before{content:'';display:block;width:100%;height:43%;border-radius:8px;box-shadow:0 4px #873d13,0 6px 6px #66371755;border:2px solid #995824;background:radial-gradient(circle at 13% 48%,#72472d 3%,transparent 4%),radial-gradient(circle at 87% 48%,#72472d 3%,transparent 4%),repeating-linear-gradient(5deg,#ffa944,#ffe299 8px,#efae56 10px)}
+.ruisseau .attire{animation:invite-pont 1.25s infinite}
+.planches .posee{pointer-events:none;opacity:0}
+@keyframes invite-pont{50%{filter:drop-shadow(0 0 5px white) drop-shadow(0 0 7px #ffcd39)}}
+@keyframes bond-berge{0%{translate:-125% 0}25%{translate:-88% -38%;rotate:-10deg}49%{translate:-56% 0;scale:1.04 .92}74%{translate:-22% -19%;rotate:-5deg}100%{translate:0 0}}
+@keyframes arrive-groin{0%{translate:145% 0}65%{translate:-8% 0;rotate:-7deg}82%{translate:3% 0}100%{translate:0 0}}
+.ruisseau .fond-livre:after{content:'';position:absolute;inset:55% 44% 5% 46%;background:repeating-linear-gradient(175deg,transparent 0 18px,#fff9 19px,transparent 21px);mask-image:radial-gradient(ellipse,#000,transparent 70%);animation:file-eau 2s linear infinite}
+@keyframes file-eau{to{background-position:0 42px}}
+.conte:has(.lecture:not(.cachee)) .ruisseau .fond-livre:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.ruisseau *,.ruisseau .fond-livre:after{animation:none!important}}
+
+
+.mon-ami[aria-pressed=true]{background:#087270;color:white}
+.compagnon{display:block;width:100%;height:100%;pointer-events:none}
+.compagnon img{width:100%;height:100%;object-fit:contain}
+.recompense{position:relative}
+.recompense .compagnon{position:absolute;top:24%;left:62%;width:min(27vw,24vh);height:min(27vw,24vh);scale:var(--taille);transform-origin:center bottom;animation:bond-berge 1s both}
+.duo .copain[data-son="llon"]{font-size:min(12vw,12vh,80px)}
+.duo .copain[data-son="ll"]:after{content:'';position:absolute;bottom:7%;left:25%;width:50%;border-bottom:4px solid #148477;border-radius:4px}
+.reuni.longue{font-size:min(19vw,22vh,9rem)}
+@media(prefers-reduced-motion:reduce){.recompense .compagnon{animation:none}}
