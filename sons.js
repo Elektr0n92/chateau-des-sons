@@ -1,5 +1,16 @@
 // Voix livrées avec le jeu : texte dit -> fichier du dossier sons/
 const SONS = {
+  "Dans serpent, retrouve les deux lettres qui font le son an.": "passage-1.mp3",
+  "Dans dauphin, les lettres P et H font le son de la lettre F.": "passage-2.mp3",
+  "Dans éléphant, retrouve les deux lettres qui font le son de la lettre F.": "passage-3.mp3",
+  "Dans zèbre, écoute bien la fin du mot. On entend le son du B, puis celui du R.": "passage-4.mp3",
+  "Dans tigre, retrouve le G de gâteau, suivi du R.": "passage-5.mp3",
+  "Dans quatre, à la fin, on entend le son du T, puis celui du R.": "passage-6.mp3",
+  "Touche les lettres qui brillent.": "passage-7.mp3",
+  "Quel morceau manque dans ce mot ?": "passage-8.mp3",
+  "Le vent a emporté la tente ! Touche les nuages pour les chasser.": "passage-9.mp3",
+  "Touche la tente pour la déplier.": "passage-10.mp3",
+  "Bravo ! À toi de lire ton nouveau livre.": "passage-11.mp3",
   "Un vent malicieux souffle dans la forêt de bambous.": "suite-0-0.mp3",
   "Qui prépare une surprise ?": "suite-0-1.mp3",
   "Un panda ! Il veut faire un joli nœud.": "suite-0-2.mp3",

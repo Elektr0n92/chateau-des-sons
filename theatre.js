@@ -197,11 +197,12 @@ const Theatre = (() => {
     const liste=Object.entries(livres).filter(([id])=>lien==='histoires'||id===nom);
     app.innerHTML=`<section class="bibliotheque"><header><h1>Les histoires du château</h1>
       <button class="essai-son">${ICONES.son} Tester le son</button></header>
-      <div class="livres">${liste.map(couverture).join('')}${lien==='histoires'?'<button id="roi-essai" style="background-image:url(papier/roses.webp)"><img alt="" src="papier/roi.webp"><span>Le cadeau du roi</span></button>':''}</div>
+      <div class="livres">${liste.map(couverture).join('')}${lien==='histoires'?'<button id="roi-essai" style="background-image:url(papier/roses.webp)"><img alt="" src="papier/roi.webp"><span>Le cadeau du roi</span></button><button id="tigre-essai" style="background-image:url(papier/clairiere.webp)"><img alt="" src="atelier/tigre.webp"><span>La tente du tigre</span></button>':''}</div>
       <p>Essai sans micro · La progression reste inchangée.</p>
-      ${liste.length===1?'<a href="?v=32#histoires">Toutes les histoires</a>':''}</section>`;
+      ${liste.length===1?'<a href="?v=33#histoires">Toutes les histoires</a>':''}</section>`;
     const retour=app.querySelector('a');
     const roi=app.querySelector('#roi-essai');if(roi)roi.onclick=()=>Etoiles.lancer(true,true);
+    const tigre=app.querySelector('#tigre-essai');if(tigre)tigre.onclick=()=>Passages.ouvrir(3,true);
     if(retour)retour.onclick=e=>{e.preventDefault();location.hash='histoires';location.reload()};
     app.querySelector('.essai-son').onclick=async()=>{
       reveillerSon();await dire('Un grand soleil !');

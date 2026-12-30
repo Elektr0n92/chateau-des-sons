@@ -1,0 +1,30 @@
+.passages .livres{max-width:740px;gap:14px}
+.passages .livres .carte-passage{flex:0 0 46%;aspect-ratio:1.26}
+.passages .livres .carte-passage:disabled{filter:saturate(.22);opacity:.69}
+.passages .livres .carte-passage img{height:61%;bottom:32%}
+.passages .livres .carte-passage span{font-size:clamp(16px,4vw,25px)}
+.atelier-tigre .assemble{padding:.12em .24em;background:ivory;box-shadow:0 5px #dfbc93;border-radius:.32em;font-size:min(11vw,12vh,80px);font-weight:bold;text-align:center;line-height:1.22}
+.assemble button,.assemble i{vertical-align:baseline;display:inline-block;background:#ffe375;border-radius:.18em;color:#075c67;font:inherit;min-width:45px;padding:0 .04em}
+.assemble .uni{background:#a9efd4}
+.atelier-tigre .portrait-passage{text-align:center;font-size:min(12vh,22vw)}
+.portrait-passage img.vignette{height:min(22vh,32vw);width:min(28vh,43vw);object-fit:contain}
+.atelier-tigre .choix button{font-size:min(12vw,12vh,68px);height:min(20vh,32vw,166px)}
+.atelier-tigre .choix img.vignette{max-height:85%;max-width:90%;object-fit:contain}
+.atelier-tigre:has(.assemble) .choix button{height:min(17vh,28vw,130px)}
+.tableau-roi .nuage-passage,.tableau-roi .ouvrir-tente{position:absolute;background:transparent;padding:0}
+.tableau-roi .nuage-passage{width:26%;height:34%;min-height:44px;transition:opacity .4s,transform .6s}
+.tableau-roi .nuage-passage img,.tableau-roi .ouvrir-tente img{width:100%;height:100%;object-fit:contain}
+.tableau-roi .nuage-passage.souffle{transform:translate(80%,-75%);opacity:0}
+.tableau-roi .ouvrir-tente{bottom:8%;right:3%;width:51%;height:60%}
+.tableau-roi .ouvrir-tente img{object-position:center bottom;transform-origin:bottom;transform:scale(.88,.4);transition:transform .65s cubic-bezier(.15,1.58,.4,1)}
+.tableau-roi .ouvrir-tente.deplie img{transform:none}
+.tableau-roi.tigre-1:after{content:'';position:absolute;bottom:8%;right:6%;width:44%;height:49%;background:center bottom/contain no-repeat url(atelier/tente.webp);pointer-events:none}
+.tableau-roi.vent:after{transform:translate(145%,-135%) rotate(43deg);transition:transform .72s ease-in}
+@media(prefers-reduced-motion:no-preference){
+body:not(.calme) .assemble button:enabled{animation:lueur-tigre 1s ease-in-out infinite alternate}
+body:not(.calme) .tigre-2>.vignette:nth-child(2){animation:tente-flotte 2.8s ease-in-out infinite}
+}
+@keyframes tente-flotte{0%,100%{rotate:-6deg;translate:0 0}50%{rotate:6deg;translate:-5% -9%}}
+@keyframes lueur-tigre{to{box-shadow:0 0 .32em #ffbf22;background:#ffcd45}}
+@media(max-height:500px){.atelier-tigre:has(.assemble) .zone{display:flex;align-items:center;gap:14px}.atelier-tigre .assemble{font-size:min(9vh,7vw)}.atelier-tigre .portrait-passage img.vignette{height:15vh}.atelier-tigre{gap:7px}.atelier-tigre .choix button{font-size:9vh}}
+@media(prefers-reduced-motion:reduce){.tableau-roi .ouvrir-tente img,.tableau-roi.vent:after,.tableau-roi .nuage-passage{transition:none}}

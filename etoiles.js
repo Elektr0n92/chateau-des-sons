@@ -19,6 +19,11 @@ const Etoiles = (() => {
       if(e.jeu==='phrases')for(const [p,...choix] of e.phrases)ajout(p,choix);
       if(e.jeu==='images')for(const m of e.mots)ajout(m,e.mots);
     }
+    if(!demo)for(const [i,[,,ms]] of Passages.lecons.entries()){
+      if(!(etat.passages?.niveau>i))continue;
+      const options=[...ms.map(x=>x[0]),'lapin'].slice(0,3);
+      for(const [nom] of ms)pool.set('images-'+nom,{type:'images',nom,options});
+    }
     return [...pool.values()];
   }
   function serie(demo=false){
@@ -97,11 +102,13 @@ const Etoiles = (() => {
     }
     await fin(j,'Les étoiles du château',n);
   }
-  function tableau(i){
+  function tableau(i,pages,tigre){
     const [,paire,,,fond]=pages[i];
-    return '<div class="tableau-roi page-'+i+'" style="background-image:url(papier/'+fond+'.webp)">'+illustrerPhrase(paire)+'</div>';
+    return '<div class="tableau-roi '+(tigre?'tigre-':'page-')+i+'" style="background-image:url(papier/'+fond+'.webp)">'+illustrerPhrase(paire)+'</div>';
   }
-  async function livre(j){
+  async function livre(j,etape){
+    const tigre=etape.jeu==='tigre',pages=tigre?Passages.pages:Etoiles.pages;
+    const cle=tigre?'albumTigre':'albumRoi';
     const aRevoir=[];
     j.plateau.classList.add('livre-roi');
     j.points(0,pages.length);
@@ -110,9 +117,11 @@ const Etoiles = (() => {
       if(!ok)aRevoir.push(i);
       j.points(i+1,pages.length);
       j.plateau.querySelector('.choix').remove();
-      j.plateau.insertAdjacentHTML('beforeend',tableau(i));
+      j.plateau.insertAdjacentHTML('beforeend',tableau(i,pages,tigre));
       const scene=j.plateau.querySelector('.tableau-roi');
-      if(i===3){
+      if(tigre && (i===1||i===6)){
+        await Passages.geste(j,scene,i);
+      }else if(!tigre && i===3){
         const ouvrir=bouton(scene,vignette('ruban'),'noeud-roi','Ouvrir le cadeau');
         j.encore=['Tire sur le ruban pour ouvrir le cadeau.'];
         j.montrer(j.encore[0]);j.dire(j.encore[0]).catch(()=>{});
@@ -130,8 +139,8 @@ const Etoiles = (() => {
       }
       taire();
     }
-    if(!j.apercu){etat.albumRoi={lectures:(etat.albumRoi?.lectures||0)+1,aRevoir};garder()}
-    await fin(j,titre,pages.length);
+    if(!j.apercu){etat[cle]={lectures:(etat[cle]?.lectures||0)+1,aRevoir};garder()}
+    await fin(j,tigre?Passages.titre:titre,pages.length);
   }
   async function fin(j,nom,n){
     j.plateau.innerHTML='<div class="diplome"><img src="papier/palais.webp" alt=""><h2>'+nom+'</h2><div>'+('<img src="papier/astre.webp" alt="★">'.repeat(n))+'</div></div>';
@@ -151,8 +160,8 @@ const Etoiles = (() => {
     b.onclick=()=>lancer(false);
     if(termine()){
       const suite=app.querySelector('#jouer');
-      suite.querySelector('span').textContent=etat.albumRoi?'Relire':'Mon livre';
-      suite.onclick=()=>lancer(true);
+      suite.querySelector('span').textContent=etat.albumRoi?'Le sentier':'Mon livre';
+      suite.onclick=()=>etat.albumRoi?Passages.menu():lancer(true);
     }
   }
   function bilan(){
@@ -165,5 +174,5 @@ const Etoiles = (() => {
       (b?'<p>'+titre+' · '+b.lectures+' lecture(s). Dernier passage, '+(pages.length-b.aRevoir.length)+' scènes sur '+pages.length+' au premier choix sans aide. '+b.aRevoir.map(i=>pages[i]?.[0]).join(' ')+'</p>':'')+
       '<p>Ces choix indiquent comment l’enfant associe le texte à une image. Pour observer le déchiffrage, écoutez-le lire à voix haute.</p>';
   }
-  return {pages,carte,lancer,bilan,tour,livre,reserve,serie,compter};
+  return {question,fin,pages,carte,lancer,bilan,tour,livre,reserve,serie,compter};
 })();

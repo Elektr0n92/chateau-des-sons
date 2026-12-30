@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 32; // le même numéro que dans sw.js
+const VERSION = 33; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -324,6 +324,7 @@ async function jouer(etape, apercu = false) {
   try {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
+    if(etape.jeu==='passage'||etape.jeu==='tigre')return Passages.menu(apercu);
     if (apercu) { location.replace(location.pathname + location.search + "#histoires"); return location.reload(); }
     if (etape.bonus) return accueil();
     const avant = nbCadeaux();
@@ -574,6 +575,7 @@ function gesteConte(scene, g) {
 async function bruit(mot) { if (SONS['bruit:' + mot]) await dire('bruit:' + mot); else carillon([523, 784, 1047]); }
 
 const JEUX = {
+  passage:Passages.atelier, tigre:Etoiles.livre,
   etoiles:Etoiles.tour, albumRoi:Etoiles.livre,
   ...JEUX_LETTRES,
   async karaoke(j, { mots }) {
@@ -973,7 +975,7 @@ async function parents() {
       <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
-      ${Etoiles.bilan()}
+      ${Etoiles.bilan()}${Passages.bilan()}
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
@@ -1022,7 +1024,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; delete etat.passages; delete etat.albumTigre; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {
@@ -1063,8 +1065,12 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
+if(location.hash==='#passages')Passages.menu(true);
+else if(location.hash==='#tente-du-tigre'){
+  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=33#passages">Le sentier du tigre</a></section>';
+  app.querySelector('button').onclick=()=>Passages.ouvrir(3,true);
+}else if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
   const livre=location.hash==='#cadeau-du-roi';
-  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=32#histoires">Toutes les histoires</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=33#histoires">Toutes les histoires</a></section>';
   app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
 } else if (!Theatre.accueil(location.hash.slice(1))) demarrer();
