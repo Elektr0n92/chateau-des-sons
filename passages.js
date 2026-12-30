@@ -37,7 +37,7 @@ const Passages=(()=>{
     partie++;taire();
     const niveau=demo||etat.toutOuvert?3:etat.passages?.niveau||0;
     app.innerHTML='<section class="bibliotheque passages"><header><button class="rond" aria-label="Retour">'+ICONES.maison+'</button><h1>Le sentier du tigre</h1></header><div class="livres"></div></section>';
-    app.querySelector('header button').onclick=()=>demo?location.assign('?v=36#histoires'):accueil();
+    app.querySelector('header button').onclick=()=>demo?location.assign('?v=37#histoires'):accueil();
     const liste=app.querySelector('.livres');
 
     function ajouter(nom,m,fond,i){

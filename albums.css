@@ -1,0 +1,40 @@
+.albums{height:100%;overflow:auto;max-width:1050px;margin:auto;text-align:center;scrollbar-width:thin}
+.albums header,.albums footer{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.albums header{justify-content:flex-start;font-size:clamp(17px,4vw,25px);text-align:left}
+.albums button,.vers-albums{background:var(--neige);border-radius:20px;box-shadow:0 4px #69305430;min-height:46px;padding:6px 16px}
+.albums :is(header,footer) button{font:700 32px/1 Andika;min-width:50px}
+.albums .suite,.vers-albums{background:#086f74;color:white;font-size:20px}
+.albums main{margin:14px auto;max-width:590px}
+.albums article{background:#fffaf0;border-radius:22px;display:grid;grid-template-columns:1fr 1fr;padding:9px;gap:8px;margin-bottom:16px;box-shadow:0 6px 0 #67335c27}
+.albums .couverture-album{display:flex;align-items:center;text-align:left;gap:14px;padding:0;grid-column:span 2;overflow:hidden;background:transparent;box-shadow:none;font-size:clamp(18px,4vw,23px)}
+.albums article img{width:30%;border-radius:16px;max-width:125px}
+.albums small,.albums p{display:block;font-weight:400;font-size:16px}
+.albums .graphies{padding:4px;font-size:clamp(14px,3.8vw,20px);color:#075b62;background:#dcf4ec;box-shadow:none;border-radius:14px}
+.albums main.lecture-album{max-width:none;display:flex;align-items:center;flex-direction:column;gap:10px}
+.lecture-album img,.defi-album img{width:min(36dvh,93%,410px);aspect-ratio:1;border-radius:24px;box-shadow:0 5px 12px #391c5338}
+.lecture-album>div,.albums .defi-album{background:#fffdf8;padding:14px;border-radius:23px;box-shadow:0 6px #63305126;width:100%;max-width:710px}
+.texte-album,.choix-album{display:flex;gap:6px .39em;flex-wrap:wrap;justify-content:center;align-items:center;font-size:clamp(21px,min(6vw,4dvh),34px)}
+.albums .lire-mot,.albums .trou,.choix-album button{display:inline-flex;align-items:baseline}
+.albums .lire-mot{padding:0;min-height:1.75em;box-shadow:none;line-height:1.48;border-radius:8px;background:transparent}
+.albums .lire-mot.actif{background:var(--lumiere)}
+.albums .syl.repere{padding:0 .04em}
+.albums small{margin:10px 0;color:#61536c}
+.albums footer button:first-child{background:#f0eafa}
+.albums .defi-album{margin-top:7dvh;display:grid;justify-items:center;gap:18px;padding:24px 12px}
+.albums .trou{font-size:clamp(26px,7vw,42px);gap:2px;background:#fff2c3}
+.albums .trou svg{height:1em;width:1em;margin-right:.3em}
+.choix-album button{background:#dbf2f1}
+.choix-album button:disabled{opacity:.42}
+.choix-album .juste{background:#bef29f}
+@media(min-aspect-ratio:6/5){
+ .albums main.lecture-album{flex-direction:row;justify-content:center}
+ .lecture-album img{width:min(39%,71dvh)}
+ .lecture-album>div{flex:1}
+ .texte-album{font-size:clamp(18px,3vw,30px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .lecture-album img{animation:ouvrirPage .34s ease-out;transform-origin:left}
+ @keyframes ouvrirPage{from{transform:perspective(900px) rotateY(-27deg);opacity:.5}}
+}
+
+.calme .lecture-album img{animation:none}

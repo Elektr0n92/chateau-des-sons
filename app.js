@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 36; // le même numéro que dans sw.js
+const VERSION = 37; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -367,14 +367,14 @@ const avecMuettes = s => s.map(g => (etat.muettes && g[0] === '_' ? `<i class="c
 function aideLecture() {
   return etat.niveau === 3 ? 'aucune' : etat.niveau === 2 ? 'couleur' : 'bloc';
 }
-function dessinerSyllabes(mot) {
+function dessinerSyllabes(mot, _aide, groupes) {
   const aide = aideLecture();
   const lettre = g => {
-    const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + ((g === (MOTS[mot].escale || lecon().son)) ? 'etudie' : '') : '';
+    const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + ((!groupes && g === (MOTS[mot].escale || lecon().son)) ? 'etudie' : '') : '';
     return `<span class="son ${c} ${aide}">${lisible(g)}</span>`;
   };
   // Les lettres muettes restent hors du surlignage : seul ce qui s'entend (« dit ») s'allume.
-  return MOTS[mot].syl.map(s => {
+  return (groupes || MOTS[mot].syl).map(s => {
     const a = s.findIndex(g => g[0] !== '_'), z = s.findLastIndex(g => g[0] !== '_') + 1, dit = s.slice(a, z).map(lettre).join('');
     return `<span class="syl${aide === 'bloc' ? ' repere' : ''}">${etat.muettes && z - a < s.length ? s.slice(0, a).map(lettre).join('') + `<span class="dit">${dit}</span>` + s.slice(z).map(lettre).join('') : s.map(lettre).join('')}</span>`;
   }).join('');
@@ -997,7 +997,7 @@ async function parents() {
       <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
-      ${Etoiles.bilan()}${Passages.bilan()}${Escales.bilan()}
+      ${Etoiles.bilan()}${Passages.bilan()}${Escales.bilan()}${Albums.bilan()}
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
@@ -1046,7 +1046,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; delete etat.passages; delete etat.escales; delete etat.albumTigre; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; delete etat.passages; delete etat.escales; delete etat.albums; delete etat.albumTigre; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {
@@ -1087,13 +1087,14 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-if(location.hash==='#escales')Escales.menu(true);
+if(location.hash==='#albums')Albums.ouvrir(true);
+else if(location.hash==='#escales')Escales.menu(true);
 else if(location.hash==='#passages')Passages.menu(true);
 else if(location.hash==='#tente-du-tigre'){
-  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=36#passages">Le sentier du tigre</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=37#passages">Le sentier du tigre</a></section>';
   app.querySelector('button').onclick=()=>Passages.ouvrir(3,true);
 }else if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
   const livre=location.hash==='#cadeau-du-roi';
-  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=36#histoires">Toutes les histoires</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=37#histoires">Toutes les histoires</a></section>';
   app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
 } else if (!Theatre.accueil(location.hash.slice(1))) demarrer();

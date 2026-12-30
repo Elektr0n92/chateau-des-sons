@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const lire=f=>fs.readFileSync(f,'utf8');
 const env=vm.createContext({console,assert,existe:fs.existsSync});
-for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','escales','theatre','vie','etoiles','passages'])
+for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','escales','theatre','vie','etoiles','passages','albums'])
   vm.runInContext(lire(f+'.js'),env,{filename:f+'.js'});
 const app=lire('app.js');
 vm.runInContext(app.slice(app.indexOf('const sonner ='),app.indexOf('const NIVEAUX')).split('function niveaux')[0],env);
@@ -121,9 +121,20 @@ function controle(){
    const lu=t=>suivre(t.split(' ').map(mot=>({mot,sur:1,duree:.6})),m).fini;
    assert(grammaire(m).includes(m));assert(lu(m)&&lu(bon)&&!lu(mauvais),m);
  }
- console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length+Escales.contes.length,'histoires guidées et deux livres autonomes');
+ console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length+Escales.contes.length,'histoires guidées et cinq livres autonomes');
  const oeuf=t=>suivre(t.split(' ').map(mot=>({mot,sur:.95,duree:.5})),'œuf').fini;
  assert(oeuf('un neuf') && oeuf('un oeuf') && !oeuf('neuf') && !oeuf('eux'));
+ for(const [i,[titre,...pages]] of Albums.livres.entries()){
+   assert.equal(pages.length,9);
+   pages.forEach((p,j)=>assert(existe(Albums.image(i,j))));
+   for(const m of [titre,...pages].join(' ').toLowerCase().match(/\p{L}+/gu)){
+     voix(m);assert.equal(Albums.aides[m]?.flat().join('').replaceAll('_',''),m);
+   }
+   for(const [, ...options] of Albums.questions[i])for(const m of options)assert(Albums.aides[m],m);
+ }
+ for(const atelier of Albums.ateliers)for(const [m,g] of atelier){
+   assert(Albums.aides[m].flat().includes(g),m);voix(m);
+ }
  for(const [i,e] of Escales.contes.entries()){
    Escales.textes[i].forEach(voix);
    for(const {mot} of e.pas){

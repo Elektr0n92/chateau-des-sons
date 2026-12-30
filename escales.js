@@ -110,7 +110,7 @@ const Escales=(()=>{
     if(demo)Object.assign(etat,{micro:false,ecoute:false});
     const progres=etat.escales||{};
     app.innerHTML='<section class="bibliotheque passages escales"><header><button class="rond" aria-label="Retour">'+ICONES.maison+'</button><h1>Les cinq escales</h1></header><main></main></section>';
-    app.querySelector('header button').onclick=()=>demo?location.assign('?v=36#histoires'):Passages.menu(false);
+    app.querySelector('header button').onclick=()=>demo?location.assign('?v=37#histoires'):Passages.menu(false);
     const liste=app.querySelector('main');
     contes.forEach((e,i)=>{
       const [son,m]=lecons[i], [titre]=livres[e.decor];
@@ -127,9 +127,12 @@ const Escales=(()=>{
       atelier.onclick=()=>{reveillerSon();jouer({jeu:'passage',id:'atelier-'+son,escale:i},demo)};
       histoire.onclick=()=>{reveillerSon();jouer(e,demo)};
     });
+    if(demo||etat.toutOuvert||progres[4]?.lu){
+      bouton(liste,'Je lis tout seul · 3 albums','vers-albums').onclick=()=>Albums.ouvrir(demo);
+    }
     if(!demo){
       const prochain=contes.findIndex((e,i)=>!progres[i]?.lu);
-      liste.children[Math.max(prochain,0)]?.scrollIntoView({block:'nearest'});
+      liste.children[prochain<0?5:prochain]?.scrollIntoView({block:'nearest'});
     }
   }
   function enregistrer(i,infos){
