@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 33; // le même numéro que dans sw.js
+const VERSION = 34; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -1067,10 +1067,10 @@ navigator.storage?.persist?.();
 habiller();
 if(location.hash==='#passages')Passages.menu(true);
 else if(location.hash==='#tente-du-tigre'){
-  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=33#passages">Le sentier du tigre</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=34#passages">Le sentier du tigre</a></section>';
   app.querySelector('button').onclick=()=>Passages.ouvrir(3,true);
 }else if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
   const livre=location.hash==='#cadeau-du-roi';
-  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=33#histoires">Toutes les histoires</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=34#histoires">Toutes les histoires</a></section>';
   app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
 } else if (!Theatre.accueil(location.hash.slice(1))) demarrer();

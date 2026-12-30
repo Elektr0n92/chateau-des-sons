@@ -24,6 +24,12 @@ vm.runInContext(`
   assert.equal(Etoiles.serie().length,5);
 `,env);
 function controle(){
+ const candidats=grammaire('mou');
+ const accepte=t=>suivre(t.split(' ').map(mot=>({mot,sur:1,duree:.32})),'mou').fini;
+ for(const t of ['mou','mou mou','mou mou mou'])assert(candidats.includes(t)&&accepte(t),t);
+ for(const t of ['mot','mue','ma','mis','me','moi','ou','lou','chou','bou','mouton','mouche','moulin','[unk]']){
+   assert(candidats.includes(t)&&!accepte(t),t);
+ }
  const manques=new Set(),ids=new Set(),expositions=new Set();
  const voix=t=>{if(t&&!SONS[t])manques.add(t)};
  const connu=m=>{assert(MOTS[m],m);voix(m);assert.equal(MOTS[m].syl.flat().map(g=>g.replace('_','')).join(''),m)};
