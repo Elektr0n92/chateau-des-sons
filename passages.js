@@ -37,7 +37,7 @@ const Passages=(()=>{
     partie++;taire();
     const niveau=demo||etat.toutOuvert?3:etat.passages?.niveau||0;
     app.innerHTML='<section class="bibliotheque passages"><header><button class="rond" aria-label="Retour">'+ICONES.maison+'</button><h1>Le sentier du tigre</h1></header><div class="livres"></div></section>';
-    app.querySelector('header button').onclick=()=>demo?location.assign('?v=35#histoires'):accueil();
+    app.querySelector('header button').onclick=()=>demo?location.assign('?v=36#histoires'):accueil();
     const liste=app.querySelector('.livres');
 
     function ajouter(nom,m,fond,i){
@@ -50,14 +50,24 @@ const Passages=(()=>{
     }
     lecons.forEach(([nom,m],i)=>ajouter(nom,m,['bambous','rivage','prairie'][i],i));
     ajouter(titre,'tente','clairiere',3);
+    if(demo||etat.albumTigre||etat.toutOuvert){
+      const suite=bouton(app.querySelector('section'),'Les cinq escales ›','gros');
+      suite.onclick=()=>Escales.menu(demo);
+    }
     const retour=bouton(app.querySelector('section'),'Le cadeau du roi','petit');
     retour.onclick=()=>Etoiles.lancer(true,demo);
   }
   async function direV(j,i){
     j.encore=[voix[i]];j.montrer(voix[i]);await j.dire(voix[i],.92);
   }
-  async function atelier(j,{index}){
-    const mots=lecons[index][2],total=mots.length*3;
+  async function atelier(j,{index,escale}){
+    const fiche=escale==null?lecons[index]:Escales.lecons[escale];
+    const mots=fiche[2],total=mots.length*3;
+    if(escale!=null){
+      const phrase=Escales.textes[escale][10];
+      j.plateau.innerHTML='<div class="assemble">'+fiche[0]+'</div>';
+      j.montrer(phrase);await j.dire(phrase,.92);
+    }
     let n=0;const revoir=new Set();
     j.plateau.classList.add('atelier-tigre');
     j.points(n,total);
@@ -99,12 +109,13 @@ const Passages=(()=>{
       }
       j.points(++n,total);await j.dire(m,.78);await j.pause(400);
     }
-    if(!j.apercu){
+    if(!j.apercu && escale!=null)Escales.enregistrer(escale,{fait:true,revoir:[...revoir]});
+    else if(!j.apercu){
       const p=etat.passages||={niveau:0,revoir:{}};
       p.niveau=Math.max(p.niveau,index+1);p.revoir[index]=[...revoir];garder();
     }
     if(index===2)await direV(j,11);
-    await Etoiles.fin(j,lecons[index][0],mots.length);
+    await Etoiles.fin(j,fiche[0],mots.length);
   }
   async function geste(j,scene,i){
     if(i===1){

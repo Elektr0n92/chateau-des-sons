@@ -1,0 +1,80 @@
+/* Le carnet des cinq escales */
+.escales main{width:min(97%,670px);display:grid;gap:14px;padding:4px 4px 30px}
+.escales main>div{display:grid;grid-template-columns:24% 1fr;gap:12px}
+.escales main button{height:clamp(90px,13vh,126px);border:4px solid ivory;border-radius:22px;box-shadow:0 4px #66385e3b;position:relative;overflow:hidden}
+.escales .son-escale{background:#fffcf0;font-size:clamp(24px,8vw,42px);color:#006e72;font-weight:bold}
+.escales .conte-escale{display:flex;align-items:center;background:center/cover;gap:5%;padding:0 4%}
+.escales .conte-escale span{background:#fffaf0f5;font-weight:bold;padding:7px 10px;border-radius:14px;font-size:clamp(16px,4vw,23px)}
+.escales .conte-escale img.vignette{width:26%;height:88%;object-fit:contain}
+.escales main button:disabled{filter:saturate(.34);opacity:.73}
+.escales small,.escales .relu:after{position:absolute;right:4px;bottom:2px;font-size:17px}
+.escales .relu:after{content:'★';color:gold;text-shadow:0 1px 3px #44224c}
+.theatre.escale .fond-livre{background-size:cover}
+.escale .manip{position:absolute;inset:0;touch-action:none;z-index:9;user-select:none}
+.escale .manip button,.escale>.papillon{position:absolute;translate:-50% -50%;padding:0;background:transparent;touch-action:none;min-width:45px;min-height:45px;aspect-ratio:1;border:none;filter:drop-shadow(0 3px 2px #40294845)}
+.escale :is(.manip,.nid,.poney,.oisillon,.papillon,.brebis) img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.escale :is(.nid,.poney,.oisillon,.brebis){position:absolute;aspect-ratio:1;pointer-events:none}
+.escale .manip button.pris{opacity:0;transform:scale(.3) rotate(45deg);transition:opacity .32s,transform .4s}
+.escale .manip .balise{border:3px dashed ivory;background:#63407caa;width:min(14cqw,14cqh);border-radius:50%;box-shadow:0 0 0 3px #62385066}
+.escale .balise.suite{background:#067a78;box-shadow:0 0 0 6px #fff6a6af,0 0 19px gold}
+.escale .balise.passe{background:#ffca47;border-style:solid}
+.escale .manip .balise img{width:80%;height:80%}
+.escale .manip .balise.passe img{filter:brightness(1.7)}
+.escale .manip .balise.suite img{animation:invite-escale .65s ease-in-out infinite alternate}
+@keyframes invite-escale{to{scale:.76;rotate:15deg}}
+/* EU */
+.veilleuse.gris .fond-livre{filter:grayscale(var(--gris,100%));transition:filter .25s}
+.veilleuse [data-mot="feu"] img{transform-origin:bottom;animation:flamme .65s ease-in-out infinite alternate;filter:drop-shadow(0 0 15px #ffbd29)}
+@keyframes flamme{to{scale:.96 1.12;rotate:3deg;filter:drop-shadow(0 0 25px #ffeb52)}}
+.veilleuse .manip .toile{width:100%;height:64%;aspect-ratio:auto}
+.veilleuse .manip .petale-lune{background:radial-gradient(ellipse at 42% 24%,#fff5b4,#ffca28 72%);border:2px solid #fff9bc;border-radius:60% 60% 60% 15%;width:min(13cqw,13cqh);rotate:35deg}
+.veilleuse [data-mot="fleur"] img{transform-origin:bottom;transition:scale .7s ease}
+.veilleuse [data-mot="fleur"]:not(.eclose) img{scale:.57 .72}
+.veilleuse [data-mot="bleu"]{transition:opacity .6s}
+.veilleuse:not(.gris) [data-mot="bleu"]:disabled{opacity:.13}
+/* ŒU */
+.berceau .nid{left:25%;bottom:18%;width:48%;height:31%}
+.berceau [data-mot="œuf"]>span{animation:berce 1.4s ease-in-out infinite alternate}
+@keyframes berce{from{rotate:-9deg}to{rotate:9deg}}
+.berceau .rubans{background:#cd2855!important}
+.berceau .manip:has(.rubans):before{content:'';position:absolute;top:60%;left:24%;width:52%;height:10px;background:#d42553;border:2px solid #ee6777}
+.berceau .manip .coeur{width:min(23cqw,20cqh)}
+.berceau:has(.coeur) [data-mot="cœur"]{opacity:0}
+.berceau .pouls img{animation:battement .23s}
+@keyframes battement{45%{scale:1.35}}
+.berceau .oisillon{width:26%;left:34%;bottom:34%;animation:sort-oeuf .8s both}
+@keyframes sort-oeuf{from{scale:.12;translate:0 30%}70%{scale:1.1;translate:0 -8%}}
+.berceau.eclosion [data-mot="œuf"]{left:23%!important;bottom:29%!important;rotate:-28deg;transition:all .65s}
+/* OIN */
+.carte .poney{left:4%;bottom:63%;width:min(32cqw,28cqh);transition:left 1s .75s,bottom .75s}
+.carte.arrivee .poney{left:44%;bottom:21%}
+.carte.festin .poney img{animation:grignote .9s infinite alternate;transform-origin:bottom}
+@keyframes grignote{to{rotate:9deg;scale:1 .93}}
+.escale .piste:before{content:'';position:absolute;left:23%;top:34%;width:55%;height:38%;border:5px dashed #824939;border-top:none;border-right:none}
+.carte .manip .botte{width:min(23cqw,22cqh)}
+/* ILL */
+.bal .manip .boule{width:min(14cqw,14cqh)}
+.bal:has(.roule) [data-mot="bille"]{opacity:0}
+.bal .roule:before{content:'';position:absolute;left:71%;top:67%;width:18%;height:7%;border-radius:50%;background:#613648;box-shadow:inset 0 5px #34182d,0 3px ivory}
+.bal.rebond [data-mot="bille"]{left:66%!important;bottom:24%!important}
+.bal.rebond [data-mot="bille"] img{animation:rebondir 1.15s ease-out}
+@keyframes rebondir{0%{translate:-115% 0}29%{translate:95% 0}55%{translate:48% -220%;rotate:270deg}100%{translate:0 0;rotate:420deg}}
+.escale .papillon{width:min(25cqw,21cqh);z-index:5;pointer-events:auto}
+.escale .papillon img{animation:battre .46s ease-in-out infinite alternate}
+@keyframes battre{to{transform:perspective(220px) rotateY(58deg) rotateZ(-14deg)}}
+.bal.danse>.papillon{pointer-events:none;animation:envolee 4s ease-in-out infinite alternate}
+@keyframes envolee{40%{left:54%;top:24%;rotate:-18deg}100%{left:21%;top:36%;rotate:13deg}}
+/* GN */
+.alpage .manip .brume-neige{width:min(32cqw,31cqh)}
+.alpage .brebis{left:1%;width:min(32cqw,28cqh);bottom:6%;transform:scaleX(-1)}
+.alpage.retrouves [data-mot="agneau"]{left:37%!important;bottom:8%!important;transition:left 1.3s,bottom 1.3s}
+.alpage [data-mot="ligne"]{rotate:-14deg}
+.conte:has(.lecture:not(.cachee)) .escale *{animation-play-state:paused!important}
+body.calme .escale *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.escale *{animation:none!important;transition:none!important}}
+
+
+.bal.danse .emportee:disabled{opacity:0}
+.bal.danse .papillon img+img{position:absolute;width:43%;height:43%;left:29%;top:76%;animation:none}
+.alpage.retrouves [data-mot="ligne"]{left:58%!important;bottom:16%!important}
+.escale .manip button:disabled{pointer-events:none}

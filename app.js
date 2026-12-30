@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 35; // le même numéro que dans sw.js
+const VERSION = 36; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -211,11 +211,11 @@ function attendreVoix(surNiveau) {
 // Rapproche les homophones : « bijoux » = « bijou », « mot tôt » = « moto », « carie boue » = « caribou ».
 const sonner = m => m.replace(/eau|au/g, 'o').replace(/qu|k/g, 'c').replace(/y/g, 'i').replace(/(.)\1/g, '$1')
   .replace(/(.)[stxpdz]+$/, '$1').replace(/(..)e$/, '$1');
-const sansAccent = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const sansAccent = t => t.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const sonDe = t => sansAccent(t).split(/[^a-z[\]]+/).filter(Boolean).map(sonner).join('');
 // « un ch'val », comme on le dit à l'oral, est écrit « un che val ».
 // Ce que le moteur écrit pour une syllabe dite seule, mesuré sur des lectures découpées : { mot: { entendu: [de la syllabe, à la syllabe] } }
-const PAREILS = { ballon: { long: [1, 1] }, voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0], che: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
+const PAREILS = { œuf: { 'un neuf':[0,0] }, ballon: { long: [1, 1] }, voiture: { turent: [1, 2] }, cheval: { cheveux: [0, 0], che: [0, 0] }, lama: { lame: [0, 0] }, étoile: { 'tout voile': [1, 2] }, bijou: { 'je joue': [1, 1] } };
 // Plus bref que cela, ce n'est que la première syllabe : « mo » seul était pris pour « moto ».
 // Un mot dit vite peut être aussi bref : on le croit si le moteur est sûr de lui.
 const DUREE_MIN = { moto: .5, doudou: .5 }, SUR_MIN = .7;
@@ -290,7 +290,7 @@ async function jouer(etape, apercu = false) {
   const $ = s => app.querySelector(s);
 
   // Il faut rester appuyé pour sortir : un doigt qui traîne ne quitte pas le jeu.
-  const quitter = apercu ? () => location.reload() : accueil;
+  const quitter = etape.escale!=null && !apercu ? ()=>{fermerMicro();Ecoute.arret?.();Escales.menu()} : apercu ? () => location.reload() : accueil;
   const sortie = $('.sortie'); let tenue;
   const lacher = () => { clearTimeout(tenue); sortie.classList.remove('tenu'); };
   sortie.onpointerdown = () => { sortie.classList.add('tenu'); tenue = setTimeout(quitter, 900); };
@@ -324,6 +324,10 @@ async function jouer(etape, apercu = false) {
   try {
     const verifie = await JEUX[etape.jeu](j, etape);
     vivant();
+    if(etape.escale!=null && (!apercu || location.hash==='#escales' || etape.jeu==='passage')){
+      if(!apercu && etape.jeu==='conte')Escales.enregistrer(etape.escale,{lu:true});
+      return Escales.menu(apercu);
+    }
     if(etape.jeu==='passage'||etape.jeu==='tigre')return Passages.menu(apercu);
     if (apercu) { location.replace(location.pathname + location.search + "#histoires"); return location.reload(); }
     if (etape.bonus) return accueil();
@@ -354,7 +358,7 @@ const lisible = g => g.replace('_', '');
 const sylTexte = s => s.map(lisible).join('');
 // « voi-le » : à la fin d'un mot, « le » ne s'entend que « l ». Réglage « muettes » : on ne dit pas « voi… leu », mais « voi… voile ».
 const finMuette = s => etat.muettes && s.length > 1 && s.at(-1) === '_e' && !/[aeiouyàâéèêîïôûù]/.test(s.slice(0, -1).join(''));
-const sonSyl = (mot, i) => { const { syl } = MOTS[mot]; return i > 0 && i === syl.length - 1 && finMuette(syl[i]) ? mot : sylTexte(syl[i]); };
+const sonSyl = (mot, i) => { const { syl } = MOTS[mot]; return i > 0 && i === syl.length - 1 && (finMuette(syl[i]) || mot==='montagne') ? mot : sylTexte(syl[i]); };
 // Quand le mot entier donnerait la réponse : seulement le son de la consonne, « t » pour « te ». Pas pour « ge » : le « g » du ciel est celui de « gâteau ».
 const sonBref = s => (finMuette(s) && s[0] !== 'g' && SONS[sylTexte(s.slice(0, -1))] ? sylTexte(s.slice(0, -1)) : sylTexte(s));
 // Les lettres muettes d'un morceau, en gris.
@@ -366,7 +370,7 @@ function aideLecture() {
 function dessinerSyllabes(mot) {
   const aide = aideLecture();
   const lettre = g => {
-    const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + (g === lecon().son ? 'etudie' : '') : '';
+    const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + ((g === (MOTS[mot].escale || lecon().son)) ? 'etudie' : '') : '';
     return `<span class="son ${c} ${aide}">${lisible(g)}</span>`;
   };
   // Les lettres muettes restent hors du surlignage : seul ce qui s'entend (« dit ») s'allume.
@@ -645,7 +649,8 @@ const JEUX = {
         await j.attendre(fait);
         if (p.geste.puis) await raconter(p.geste.puis);
       }
-      if (Voyages.livres[decor]) await Voyages.jeu(scene,p.mot,j,raconter);
+      if (Escales.livres[decor]) await Escales.jeu(scene,p.mot,j,raconter);
+      else if (Voyages.livres[decor]) await Voyages.jeu(scene,p.mot,j,raconter);
       else if (decor === 'ruisseau') await Ruisseau.jeu(scene,p.mot,j,raconter);
       else if (bonus) await Suites.jeu(scene, p.mot, j, raconter);
       else if (decor !== 'plaine') await Theatre.jeu(scene, p.mot, j, raconter);
@@ -992,7 +997,7 @@ async function parents() {
       <p>Toutes les lettres du ciel s'ouvrent aussi. Sinon, un royaume sort de la brume quand le précédent est complet.</p></section>
     <section><h2>Progrès</h2><p>Lettres réveillées : ${LETTRES.filter(l => eveil(l) === 3).length} sur ${LETTRES.length}. Étapes réussies : ${faits}</p>
       <p>${rates.length ? 'À revoir ensemble : ' + rates.map(([m, n]) => `<b>${m}</b> (${n})`).join(', ') + '.' : ''}</p>
-      ${Etoiles.bilan()}${Passages.bilan()}
+      ${Etoiles.bilan()}${Passages.bilan()}${Escales.bilan()}
       <button class="petit" id="effacer">Effacer les progrès</button></section>
     <section><h2>Micro</h2><label><input type="checkbox" id="micro" ${etat.micro ? 'checked' : ''}> Avancer quand l'enfant parle (karaoké)</label>
       <p>Le jeu entend qu'elle a parlé, mais ne vérifie pas si c'est juste. Sa voix n'est ni enregistrée ni envoyée.</p></section>
@@ -1041,7 +1046,7 @@ async function parents() {
     } catch (x) { dit('Échec : ' + x.message + '. Réessaie.'); e.target.disabled = false; }
   };
   $('#effacer').onclick = e => {
-    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; delete etat.passages; delete etat.albumTigre; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
+    if (e.target.dataset.sur) { etat.faits = {}; etat.souvenirs = {}; etat.revisions = {}; delete etat.derniereChasse; delete etat.albumRoi; delete etat.passages; delete etat.escales; delete etat.albumTigre; etat.compagnon = null; etat.neuf = []; etat.lecon = 0; etat.lieu = 'ciel'; etat.eveil = null; etat.rates = {}; etat.tenue = {}; habiller(); garder(); parents(); }
     else { e.target.dataset.sur = 1; e.target.textContent = 'Toucher encore pour confirmer'; }
   };
   app.querySelectorAll('.ligne').forEach(l => {
@@ -1082,12 +1087,13 @@ if ('serviceWorker' in navigator) {
 }
 navigator.storage?.persist?.();
 habiller();
-if(location.hash==='#passages')Passages.menu(true);
+if(location.hash==='#escales')Escales.menu(true);
+else if(location.hash==='#passages')Passages.menu(true);
 else if(location.hash==='#tente-du-tigre'){
-  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=35#passages">Le sentier du tigre</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=36#passages">Le sentier du tigre</a></section>';
   app.querySelector('button').onclick=()=>Passages.ouvrir(3,true);
 }else if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
   const livre=location.hash==='#cadeau-du-roi';
-  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=35#histoires">Toutes les histoires</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=36#histoires">Toutes les histoires</a></section>';
   app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
 } else if (!Theatre.accueil(location.hash.slice(1))) demarrer();

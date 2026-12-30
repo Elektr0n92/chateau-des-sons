@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const lire=f=>fs.readFileSync(f,'utf8');
 const env=vm.createContext({console,assert,existe:fs.existsSync});
-for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','theatre','vie','etoiles','passages'])
+for(const f of ['sons','lecon','persos','ecoute','royaume','lettres','ciel','ruisseau','voyages','suites','escales','theatre','vie','etoiles','passages'])
   vm.runInContext(lire(f+'.js'),env,{filename:f+'.js'});
 const app=lire('app.js');
 vm.runInContext(app.slice(app.indexOf('const sonner ='),app.indexOf('const NIVEAUX')).split('function niveaux')[0],env);
@@ -121,7 +121,21 @@ function controle(){
    const lu=t=>suivre(t.split(' ').map(mot=>({mot,sur:1,duree:.6})),m).fini;
    assert(grammaire(m).includes(m));assert(lu(m)&&lu(bon)&&!lu(mauvais),m);
  }
- console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length,'histoires guidées et deux livres autonomes');
+ console.log(ids.size,'étapes,',phrases,'phrases,',fusions,'fusions,',LECONS.length+1+Suites.livres.length+Escales.contes.length,'histoires guidées et deux livres autonomes');
+ const oeuf=t=>suivre(t.split(' ').map(mot=>({mot,sur:.95,duree:.5})),'œuf').fini;
+ assert(oeuf('un neuf') && oeuf('un oeuf') && !oeuf('neuf') && !oeuf('eux'));
+ for(const [i,e] of Escales.contes.entries()){
+   Escales.textes[i].forEach(voix);
+   for(const {mot} of e.pas){
+     connu(mot);
+     assert(grammaire(mot).includes(mot==='œuf'?'oeuf':mot),mot);
+     assert(suivre([{mot,sur:1,duree:.65}],mot).fini,mot);
+     assert(imageDe(mot),mot);
+   }
+   for(const [m,g,x,y] of Escales.lecons[i][2]){
+     assert(m.includes(g));assert.equal(new Set([g,x,y]).size,3);
+   }
+ }
  assert.deepEqual([...manques],[]);
  for(const [phrase,a,b,c,fond] of [...Etoiles.pages,...Passages.pages]){
    assert(existe('papier/'+fond+'.webp'));

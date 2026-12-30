@@ -2,13 +2,14 @@
 // Les personnages, comme les objets qu'ils reçoivent, restent des boutons du conte.
 const Theatre = (() => {
   const livres = {
+    ...Escales.livres,
     ...Voyages.livres,
     ...Object.fromEntries(Suites.livres.map(e=>[e.decor,[e.titre,e.photo]])),
     jardin:['Le jardin des voyelles','iris'], vallee:['La rame perdue','lama'],
     plaine:['La plaine du caribou','tete'], prairie:['Le festin de la prairie','chat'],
     rivage:['Le vœu du roi','voile'], ruisseau:['Le ballon du mouton','mouton']
   };
-  const fichier = nom => 'papier/'+nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'.webp';
+  const fichier = nom => 'papier/'+(nom==='bal'?'roses':nom).normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'.webp';
   const image = nom => `<img draggable="false" alt="" src="${fichier(nom)}">`;
   const calme = () => document.body.classList.contains('calme') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const marcheurs = ['cheval','lama','éléphant'];
@@ -23,7 +24,7 @@ const Theatre = (() => {
     const fond=document.createElement('div');
     fond.className='fond-livre';
     fond.style.backgroundImage=`url("${fichier(decor)}")`;
-    fond.style.setProperty('--vertical',`url("${fichier(Voyages.livres[decor]?decor:decor+'-mobile')}")`);
+    fond.style.setProperty('--vertical',`url("${fichier((Escales.livres[decor]||Voyages.livres[decor])?decor:decor+'-mobile')}")`);
     scene.prepend(fond);
     const plan=document.createElement('div');
     plan.className='premier-plan';
@@ -34,6 +35,7 @@ const Theatre = (() => {
       plan.append(feuille);
     }
     fond.after(plan);
+    if(Escales.livres[decor])Escales.installer(scene,decor);
   }
   // Les quatre poses sont synchronisées avec le déplacement et la suspension du galop.
   function marche(e,dx,dy,duree,tour=false) {
@@ -191,7 +193,7 @@ const Theatre = (() => {
     app.querySelectorAll('[data-livre]').forEach((b,k)=>b.onclick=()=>lancer(i,choix[k]));
   }
   function accueil(lien){
-    const etapes=[...Suites.livres,...CIEL.map(c=>c.conte).filter(Boolean),...TOUTES.filter(e=>e.jeu==='conte')];
+    const etapes=[...Escales.contes,...Suites.livres,...CIEL.map(c=>c.conte).filter(Boolean),...TOUTES.filter(e=>e.jeu==='conte')];
     const nom=lien==='caribou'?'plaine':lien;
     if(!Object.hasOwn(livres,nom)&&lien!=='histoires')return false;
     const liste=Object.entries(livres).filter(([id])=>lien==='histoires'||id===nom);
@@ -199,7 +201,7 @@ const Theatre = (() => {
       <button class="essai-son">${ICONES.son} Tester le son</button></header>
       <div class="livres">${liste.map(couverture).join('')}${lien==='histoires'?'<button id="roi-essai" style="background-image:url(papier/roses.webp)"><img alt="" src="papier/roi.webp"><span>Le cadeau du roi</span></button><button id="tigre-essai" style="background-image:url(papier/clairiere.webp)"><img alt="" src="atelier/tigre.webp"><span>La tente du tigre</span></button>':''}</div>
       <p>Essai sans micro · La progression reste inchangée.</p>
-      ${liste.length===1?'<a href="?v=35#histoires">Toutes les histoires</a>':''}</section>`;
+      ${liste.length===1?'<a href="?v=36#histoires">Toutes les histoires</a>':''}</section>`;
     const retour=app.querySelector('a');
     const roi=app.querySelector('#roi-essai');if(roi)roi.onclick=()=>Etoiles.lancer(true,true);
     const tigre=app.querySelector('#tigre-essai');if(tigre)tigre.onclick=()=>Passages.ouvrir(3,true);

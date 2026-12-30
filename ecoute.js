@@ -74,6 +74,7 @@ function fabriquer(mot) {
 function grammaire(mot, art = '') {
   // Pour « mou » isolé, le grand vocabulaire attire les voix aiguës vers « mais » et « mis ».
   // Les reprises donnent du poids à la syllabe attendue sans accepter les voyelles voisines.
+  if(mot==='œuf')return ['un','oeuf','oeuf oeuf','neuf','feu','eau','ou','où','loup','coup','cœur','houx','ou','eu','[unk]'];
   if (mot === 'mou' && !art) return [
     'mou', 'mou mou', 'mou mou mou', 'mot', 'mue', 'ma', 'mis', 'me', 'moi',
     'ou', 'lou', 'bou', 'chou', 'joue', 'mouton', 'mouche', 'moulin', 'maman', 'moto', '[unk]'

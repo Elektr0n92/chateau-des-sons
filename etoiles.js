@@ -24,6 +24,11 @@ const Etoiles = (() => {
       const options=[...ms.map(x=>x[0]),'lapin'].slice(0,3);
       for(const [nom] of ms)pool.set('images-'+nom,{type:'images',nom,options});
     }
+    if(!demo)for(const [i,[,,ms]] of Escales.lecons.entries()){
+      if(!etat.escales?.[i]?.fait)continue;
+      const options=[...ms.map(x=>x[0]),'lapin'].slice(0,3);
+      for(const [nom] of ms)pool.set('images-'+nom,{type:'images',nom,options});
+    }
     return [...pool.values()];
   }
   function serie(demo=false){
