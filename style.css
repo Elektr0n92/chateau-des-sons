@@ -58,7 +58,7 @@ h1, h2, p { margin: 0; }
 
 .mot { display: flex; justify-content: center; font-weight: 700; line-height: 1.25; font-size: min(calc(84vw / (var(--n) * .78)), 30vh, 11rem); }
 .syl { display: flex; padding: 0 .1em; border-radius: .2em; transition: background .25s; }
-.aide-aucune .syl:not(.active) { padding: 0; } /* mot normal : rien n'indique les syllabes */
+.aide-aucune .syl { padding: 0; } /* mot normal : rien n'indique les syllabes */
 .syl.active, .art.active { background: var(--lumiere); }
 .syl.attente, .art.attente { opacity: .45; }
 .son.double.couleur, .son.double.bloc { color: var(--action); }
@@ -532,3 +532,14 @@ h1, h2, p { margin: 0; }
 .dit { display: flex; padding: 0 .1em; margin: 0 -.1em; border-radius: .2em; transition: background .25s; } .aide-aucune .dit { padding: 0; margin: 0; }
 .syl.active:has(.dit) { background: none; } .syl.active .dit { background: var(--lumiere); }
 .chut { font-style: normal; font-weight: 400; color: #8d86a8; }
+
+/* Crochets dessinés sous chaque syllabe, sans modifier le texte lu ou prononcé. */
+.syl.repere { position:relative; margin-bottom:.12em; }
+.syl.repere::after { content:""; position:absolute; left:.04em; right:.04em; bottom:-.09em;
+  height:.085em; border:solid #087e81; border-width:0 max(2px,.037em) max(2px,.037em);
+  border-radius:0 0 .065em .065em; pointer-events:none; }
+.syl.repere:nth-of-type(even)::after { border-color:#a53c69; }
+.phrase .syl.repere,.etiquette .syl.repere { padding:0 .045em; }
+.phrase .syl.repere::after,.etiquette .syl.repere::after { bottom:-.1em; }
+.chasse-mot .syl.repere { padding:0 .015em; }
+.chasse-mot .syl.repere .lettre { padding:0 .04em; }

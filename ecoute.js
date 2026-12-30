@@ -151,7 +151,24 @@ const Ecoute = {
       this.arret = () => finir('rien');
       try {
         r = new this.modele.KaldiRecognizer(ctx.sampleRate, JSON.stringify(grammaire(mot, art))); r.setWords(true);
+        // Une hypothèse intermédiaire ne donne pas de score. Quand le mot est
+        // complet, demander son score à Vosk sans attendre sa longue fin de silence.
+        let precedent = '', demande = false;
+        r.on('partialresult', e => {
+          if (fini || demande || reserve || !fort) return;
+          const texte = e.result.partial || '';
+          const stable = texte && texte === precedent;
+          precedent = texte;
+          if (!stable || performance.now() - finVoix < 240) return;
+          // Seule la transcription finale fournit la durée et la confiance.
+          const essai = texte.split(' ').map(mot => ({mot, sur:0, duree:Infinity}));
+          if (suivre(entendus.concat(essai),mot).fini) {
+            demande = true;
+            r.retrieveFinalResult();
+          }
+        });
         r.on('result', e => {
+          demande = false; precedent = '';
           if (fini || !e.result.text) return;
           const n = entendus.length;
           entendus.push(...(e.result.result || []).map((m, i, l) => ({ mot: m.word, sur: m.conf, duree: m.end - m.start, lie: !!i && m.start - l[i - 1].end < .1 })));
@@ -162,7 +179,7 @@ const Ecoute = {
           }
           // Une syllabe seule est plus dure à reconnaître qu'un mot : la moyenne peut être plus basse s'il y a plusieurs morceaux.
           if (lu.fini && lu.sur >= (entendus.length > 1 ? .4 : .55)) {
-            if (entendus.length === 1 && entendus[0].duree < (A_CONFIRMER[mot] || 0)) reserve = performance.now(); else finir('bon');
+            if (entendus.length === 1 && entendus[0].duree < (A_CONFIRMER[mot] || 0) && lu.sur < .9) reserve = performance.now(); else finir('bon');
           }
           else if (art && entendus.at(-1)?.mot === art) lu.debut = true; // « une… », le mot arrive
         });

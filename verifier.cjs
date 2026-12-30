@@ -142,3 +142,43 @@ function controle(){
  }
 
 }
+
+// Une étape ne doit pas faire disparaître les repères choisis par le parent.
+vm.runInContext(app.slice(app.indexOf('function aideLecture()'),app.indexOf('function bouton(')),env);
+vm.runInContext(`
+  const lecon=()=>({son:'ou'}), lisible=g=>g.replace('_','');
+  for(const niveau of [1,2,3]){
+    etat.niveau=niveau;
+    for(const aide of ['aucune','couleur','bloc']){
+      const html=dessinerMot('caribou',aide);
+      assert.equal((html.match(/syl repere/g)||[]).length,niveau===1?3:0);
+      assert(html.includes('double etudie '+['','bloc','couleur','aucune'][niveau]));
+    }
+  }
+`,env);
+
+// Une hypothèse stable peut accélérer la réponse, mais ne la valide jamais seule.
+vm.runInContext(`
+  let temps=0, demandes=0, verdict='', relais, callbacks={};
+  const performance={now:()=>temps}, setInterval=()=>1, clearInterval=()=>{};
+  const retenir=(_,v)=>{verdict=v};
+  const noeud={connect(){},disconnect(){}};
+  const ctx={sampleRate:48000,createScriptProcessor:()=>relais={...noeud},createMediaStreamSource:()=>noeud};
+  Ecoute.modele={KaldiRecognizer:class {
+    setWords(){} acceptWaveformFloat(){} remove(){}
+    on(k,fn){callbacks[k]=fn}
+    retrieveFinalResult(){demandes++}
+  }};
+  Ecoute.ecouter('mouton',ctx,{});
+  relais.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array([.2,.2])}});
+  const partiel=partial=>callbacks.partialresult({result:{partial}});
+  partiel('mouton');partiel('mouton');
+  assert.equal(demandes,0);
+  temps=350;partiel('mou');partiel('mou');
+  assert.equal(demandes,0);
+  partiel('mouton');partiel('mouton');partiel('mouton');
+  assert.equal(demandes,1);assert.equal(verdict,'');
+  const resultat=conf=>callbacks.result({result:{text:'mouton',result:[{word:'mouton',conf,start:0,end:.62}]}});
+  resultat(.2);assert.equal(verdict,'');
+  resultat(.97);assert.equal(verdict,'bon');
+`,env);

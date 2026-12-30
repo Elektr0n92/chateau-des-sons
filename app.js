@@ -13,7 +13,7 @@ const visage = document.getElementById('princesse').innerHTML;
 const PRINCESSE = '<svg aria-hidden="true"><use href="#princesse"/></svg>';
 
 /* ---------- Journal : ce que faisait le jeu avant d'être fermé de force. Reste sur l'appareil. ---------- */
-const VERSION = 34; // le même numéro que dans sw.js
+const VERSION = 35; // le même numéro que dans sw.js
 function noter(quoi) {
   try { const j = JSON.parse(localStorage.journal || '[]'); j.push(new Date().toTimeString().slice(0, 8) + ' ' + quoi); localStorage.journal = JSON.stringify(j.slice(-14)); } catch { /* stockage indisponible */ }
 }
@@ -249,8 +249,8 @@ class Quitte extends Error {}
 
 // Comment l'enfant lit un mot, dans « Je lis », le karaoké et les histoires.
 const NIVEAUX = [
-  ['Syllabe par syllabe', ['une', 'va', 'che', 'une vache'], "Chaque morceau, puis tout ensemble."],
-  ["Tout d'un coup", ['une vache'], "Les couleurs aident. Les syllabes reviennent si le mot n'est pas reconnu."],
+  ['Syllabe par syllabe', ['une', 'va', 'che', 'une vache'], "Crochets et couleurs. Chaque syllabe, puis le mot entier."],
+  ["Tout d'un coup", ['une vache'], "Les couleurs restent, les crochets disparaissent."],
   ['Sans aide', ['une vache'], "Le mot est écrit normalement, sans couleur."],
 ];
 function niveaux() {
@@ -359,7 +359,12 @@ const sonSyl = (mot, i) => { const { syl } = MOTS[mot]; return i > 0 && i === sy
 const sonBref = s => (finMuette(s) && s[0] !== 'g' && SONS[sylTexte(s.slice(0, -1))] ? sylTexte(s.slice(0, -1)) : sylTexte(s));
 // Les lettres muettes d'un morceau, en gris.
 const avecMuettes = s => s.map(g => (etat.muettes && g[0] === '_' ? `<i class="chut">${lisible(g)}</i>` : lisible(g))).join('');
-function dessinerSyllabes(mot, aide) {
+// Le niveau choisi par le parent vaut pour chaque mot, même en fin de séance.
+function aideLecture() {
+  return etat.niveau === 3 ? 'aucune' : etat.niveau === 2 ? 'couleur' : 'bloc';
+}
+function dessinerSyllabes(mot) {
+  const aide = aideLecture();
   const lettre = g => {
     const c = g[0] === '_' ? 'muet' : g.length > 1 ? 'double ' + (g === lecon().son ? 'etudie' : '') : '';
     return `<span class="son ${c} ${aide}">${lisible(g)}</span>`;
@@ -367,13 +372,14 @@ function dessinerSyllabes(mot, aide) {
   // Les lettres muettes restent hors du surlignage : seul ce qui s'entend (« dit ») s'allume.
   return MOTS[mot].syl.map(s => {
     const a = s.findIndex(g => g[0] !== '_'), z = s.findLastIndex(g => g[0] !== '_') + 1, dit = s.slice(a, z).map(lettre).join('');
-    return `<span class="syl">${etat.muettes && z - a < s.length ? s.slice(0, a).map(lettre).join('') + `<span class="dit">${dit}</span>` + s.slice(z).map(lettre).join('') : s.map(lettre).join('')}</span>`;
+    return `<span class="syl${aide === 'bloc' ? ' repere' : ''}">${etat.muettes && z - a < s.length ? s.slice(0, a).map(lettre).join('') + `<span class="dit">${dit}</span>` + s.slice(z).map(lettre).join('') : s.map(lettre).join('')}</span>`;
   }).join('');
 }
 // art : petit mot devant ; pluriel : lettre muette ajoutée à la fin
-function dessinerMot(mot, aide, { art = '', pluriel = '' } = {}) {
+function dessinerMot(mot, _aide, { art = '', pluriel = '' } = {}) {
+  const aide = aideLecture();
   const tout = (art && art + ' ') + mot + pluriel;
-  return `<div class="mot aide-${aide}" style="--n:${Math.max(4, tout.length)}" data-mot="${mot}" aria-label="${tout}">${art && `<span class="art">${art}</span>`}${dessinerSyllabes(mot, aide)}${pluriel && `<span class="son muet ${aide}">${pluriel}</span>`}</div>`;
+  return `<div class="mot aide-${aide}" style="--n:${Math.max(4, tout.length)}" data-mot="${mot}" aria-label="${tout}">${art && `<span class="art">${art}</span>`}${dessinerSyllabes(mot)}${pluriel && `<span class="son muet ${aide}">${pluriel}</span>`}</div>`;
 }
 function bouton(parent, html, classe, nom) {
   const b = document.createElement('button'); b.innerHTML = html; b.className = classe;
@@ -392,7 +398,7 @@ function creerLecteur(j, zone, montrer) {
   lu.style.visibility = 'hidden';
   let groupe = {}; // dans l'histoire : { art, pluriel, suite }
   const dessiner = (mot, aide) => {
-    zone.querySelector('.zone').innerHTML = dessinerMot(mot, etat.niveau === 3 ? 'aucune' : aide, groupe);
+    zone.querySelector('.zone').innerHTML = dessinerMot(mot, aide, groupe);
     return [...zone.querySelectorAll('.art, .syl')]; // les morceaux à lire : une, va, che
   };
 
@@ -438,7 +444,7 @@ function creerLecteur(j, zone, montrer) {
     const ouvert = await j.attendre(ouvrirMicro());
     aMicro = ouvert && etat.micro;
     if (reconnait) reconnait = ouvert && await j.attendre(Ecoute.preparer());
-    const pas = etat.niveau === 1 && syl.length > 1 && !g.seul; // au-delà, tout d'un coup
+    const pas = etat.niveau === 1 && !j.apercu && syl.length > 1 && !g.seul; // au-delà, tout d'un coup
     const modele = (g.art && SONS[g.art + ' ' + mot] ? g.art + ' ' : '') + mot; // « le papa »
     if (pas && premier) { premier = false; syl.forEach(s => s.classList.add('attente')); await j.consigne('karaoke'); }
     if (pas) for (const [i, s] of syl.entries()) {
@@ -710,8 +716,19 @@ const JEUX = {
     const son = lecon().son;
     j.points(0, mots.length);
     for (const [n, mot] of mots.entries()) {
-      const cases = MOTS[mot].syl.flat().flatMap((g, i) => [...lisible(g)].map((l, k) => ({ l, i, bon: g === son, debut: k === 0 })));
-      j.plateau.innerHTML = `<div class="mot" style="--n:${Math.max(4, mot.length)}">${cases.map((c, k) => `<button class="lettre" data-k="${k}">${c.l}</button>`).join('')}</div>`;
+      // Repérer les syllabes sans révéler les lettres à trouver.
+      const cases = [];
+      const groupes = MOTS[mot].syl.map(s => {
+        const boutons = s.flatMap(g => {
+          const i = cases.length;
+          return [...lisible(g)].map((l,k) => {
+            cases.push({i,bon:g===son,debut:k===0});
+            return `<button class="lettre" data-k="${cases.length-1}">${l}</button>`;
+          });
+        }).join('');
+        return etat.niveau===1 ? `<span class="syl repere">${boutons}</span>` : boutons;
+      });
+      j.plateau.innerHTML = `<div class="mot chasse-mot" style="--n:${Math.max(4,mot.length)}">${groupes.join('')}</div>`;
       const b = [...j.plateau.querySelectorAll('.lettre')];
       let reste = new Set(cases.filter(c => c.bon).map(c => c.i));
       const trouve = new Promise(res => b.forEach((el, k) => {
@@ -786,7 +803,7 @@ const JEUX = {
     for (const [n, [phrase, ...images]] of phrases.entries()) {
       const dessin = aide => `<div class="phrase">${phrase.split(' ').map(m => {
         const mot = m.toLowerCase().replace('.', ''), point = m.endsWith('.') ? '.' : '';
-        const html = MOTS[mot] ? dessinerSyllabes(mot, aide) : mot;
+        const html = MOTS[mot] ? dessinerSyllabes(mot) : mot;
         return `<button data-m="${mot}">${m[0] !== m[0].toLowerCase() ? html.replace(/(^|>)([a-zé])/, (_, a, l) => a + l.toUpperCase()) : html}${point}</button>`;
       }).join('')}</div>`;
       const ecouter = () => j.plateau.querySelectorAll('.phrase button').forEach(b => { b.onclick = () => dire(b.dataset.m, .75); });
@@ -1067,10 +1084,10 @@ navigator.storage?.persist?.();
 habiller();
 if(location.hash==='#passages')Passages.menu(true);
 else if(location.hash==='#tente-du-tigre'){
-  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=34#passages">Le sentier du tigre</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+Passages.titre+'</h1><div class="livres"><button style="background-image:url(papier/clairiere.webp)">'+vignette('tigre')+'<span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=35#passages">Le sentier du tigre</a></section>';
   app.querySelector('button').onclick=()=>Passages.ouvrir(3,true);
 }else if (['#etoiles','#cadeau-du-roi'].includes(location.hash)) {
   const livre=location.hash==='#cadeau-du-roi';
-  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=34#histoires">Toutes les histoires</a></section>';
+  app.innerHTML='<section class="bibliotheque"><h1>'+(livre?'Le cadeau du roi':'Les étoiles du château')+'</h1><div class="livres"><button style="background-image:url(papier/'+(livre?'roses':'clairiere')+'.webp)"><img alt="" src="papier/'+(livre?'roi':'astre')+'.webp"><span>Jouer</span></button></div><p>Essai sans micro · La progression reste inchangée.</p><a href="?v=35#histoires">Toutes les histoires</a></section>';
   app.querySelector('button').onclick=()=>Etoiles.lancer(livre,true);
 } else if (!Theatre.accueil(location.hash.slice(1))) demarrer();
